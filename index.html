@@ -167,7 +167,13 @@
   </div><!-- /app -->
 
   <canvas id="drag-ghost" width="200" height="200"></canvas>
-  <button id="audio-toggle" onclick="toggleAudio()" title="Toggle Sound">SFX:ON</button>
+  <div id="audio-controls">
+    <div id="volume-container" class="hidden">
+      <span class="volume-label">VOL</span>
+      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5" oninput="updateVolume(this.value)">
+    </div>
+    <button id="audio-toggle" onclick="toggleAudio()" title="Toggle Sound">SFX:ON</button>
+  </div>
 
   <script src="game.js"></script>
 </body>

@@ -149,6 +149,7 @@ const Audio = (() => {
   ─────────────────────────────────────────────────────────────*/
   let sfxLoaded = false;
   let clickHowl = null;
+  let errorHowl = null;
 
   function initHowlSfx() {
     if (sfxLoaded || typeof Howl === 'undefined') return;
@@ -166,6 +167,13 @@ const Audio = (() => {
       volume: 0.6,
       html5: false,
       onloaderror: () => { clickHowl = null; },
+    });
+
+    // Error sound for invalid placement
+    errorHowl = new Howl({
+      src: ['Error or failed.mp3'],
+      volume: 0.5,
+      html5: false,
     });
   }
 
@@ -190,10 +198,12 @@ const Audio = (() => {
   // Fesliyan's direct mp3 paths (resolved from their download-link redirects)
   const BGM_TRACKS = {
     menu: [
+      '2020-03-22_-_8_Bit_Surf_-_FesliyanStudios.com_-_David_Renda.mp3',
       'https://www.fesliyanstudios.com/musicfiles/2014-11-09_-_8_Bit_Menu_-_www.FesliyanStudios.com%20Private%20Use/2014-11-09_-_8_Bit_Menu_-_www.FesliyanStudios.com%20Private%20Use.mp3',
       'https://www.fesliyanstudios.com/download-link.php?src=i&id=287',
     ],
     game: [
+      '2020-03-22_-_8_Bit_Surf_-_FesliyanStudios.com_-_David_Renda.mp3',
       'https://www.fesliyanstudios.com/musicfiles/2021-08-16_-_8_Bit_Adventure_-_www.FesliyanStudios.com/2021-08-16_-_8_Bit_Adventure_-_www.FesliyanStudios.com.mp3',
       'https://www.fesliyanstudios.com/download-link.php?src=i&id=2282',
     ],
@@ -277,11 +287,18 @@ const Audio = (() => {
   return {
     get muted() { return muted; },
 
-    init() { initHowlSfx(); },
+    init() {
+      initHowlSfx();
+      const slider = document.getElementById('volume-slider');
+      if (slider) {
+        this.setVolume(parseFloat(slider.value));
+      }
+    },
 
     /* ── UI sounds ── */
     btnClick() { playClick(); },
     place()    { playClick(); bleep(500, 0.04, 0.06); },
+    error()    { if (!muted && errorHowl) try { errorHowl.play(); } catch(e) {} },
     rotate()   { if (!muted) bleep(800, 0.05, 0.09); },
     drag()     { if (!muted) bleep(300, 0.03, 0.05); },
 
@@ -334,16 +351,28 @@ const Audio = (() => {
     toggleMute() {
       muted = !muted;
       document.getElementById('audio-toggle').textContent = muted ? 'SFX:OFF' : 'SFX:ON';
-      if (muted) { stopBGM(); stopDrone(); }
-      else {
+      const volContainer = document.getElementById('volume-container');
+      if (muted) {
+        volContainer.classList.add('hidden');
+        stopBGM();
+        stopDrone();
+      } else {
+        volContainer.classList.remove('hidden');
         if (State.running) this.startGameBGM();
         else this.startMenuBGM();
+      }
+    },
+
+    setVolume(v) {
+      if (typeof Howler !== 'undefined') {
+        Howler.volume(v);
       }
     },
   };
 })();
 
 function toggleAudio() { Audio.toggleMute(); }
+function updateVolume(v) { Audio.setVolume(parseFloat(v)); }
 
 /* ═══════════════════════════════════════════════════════════════
    4. BACKGROUND PARTICLES (tsParticles — star field)
@@ -1019,9 +1048,10 @@ dgCtx.imageSmoothingEnabled = false;
 function pageToGrid(px, py) {
   const rect = cvs.getBoundingClientRect();
   const cs   = State.cellSize;
+  // Use round instead of floor for better snapping to nearest cell
   return [
-    Math.floor((py - rect.top)  / cs),
-    Math.floor((px - rect.left) / cs),
+    Math.round((py - rect.top - cs/2)  / cs),
+    Math.round((px - rect.left - cs/2) / cs),
   ];
 }
 
@@ -1142,8 +1172,10 @@ function moveDrag(px, py) {
 
   const [row, col] = pageToGrid(px, py);
   const bounds     = cellBounds(shape.cells);
-  const r0 = row - Math.floor(bounds.h / 2);
-  const c0 = col - Math.floor(bounds.w / 2);
+  
+  // Center the shape on the cursor more precisely
+  const r0 = row - Math.floor((bounds.h - 1) / 2);
+  const c0 = col - Math.floor((bounds.w - 1) / 2);
 
   State.drag.gridR = r0;
   State.drag.gridC = c0;
@@ -1160,7 +1192,11 @@ function endDrag(px, py) {
 
   if (d.valid && d.gridR >= 0 && d.gridC >= 0) {
     placeShape(d.slotIdx, d.gridR, d.gridC);
+  } else {
+    // If drop was invalid, play error sound
+    Audio.error();
   }
+  
   d.active = false;
   d.slotIdx = -1;
   d.gridR = -1;
