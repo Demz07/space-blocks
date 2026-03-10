@@ -1,180 +1,281 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Space Blocks</title>
-  <!-- Pixel / retro fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <!-- Hammer.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
-  <!-- Howler.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
-  <!-- tsParticles -->
-  <script src="https://cdn.jsdelivr.net/npm/@tsparticles/all@3/tsparticles.all.bundle.min.js"></script>
-</head>
-<body>
-  <div id="scanlines"></div>
-  <div id="tsparticles"></div>
-  <div class="nebula nebula-1"></div>
-  <div class="nebula nebula-2"></div>
-  <div id="crt-vignette"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🟦</text></svg>"
+    />
+    <title>Space Blocks</title>
+    <!-- Pixel / retro fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <!-- Hammer.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+    <!-- Howler.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+    <!-- tsParticles -->
+    <script src="https://cdn.jsdelivr.net/npm/@tsparticles/all@3/tsparticles.all.bundle.min.js"></script>
+  </head>
+  <body>
+    <div id="scanlines"></div>
+    <div id="tsparticles"></div>
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+    <div id="crt-vignette"></div>
 
-  <div id="app">
+    <div id="app">
+      <!-- MENU SCREEN -->
+      <div id="screen-menu" class="screen active">
+        <div class="menu-container">
+          <div class="title-block">
+            <div class="pixel-deco">* * * * * * *</div>
+            <h1 class="game-title">
+              SPACE<br /><span class="title-accent">BLOCKS</span>
+            </h1>
+            <div class="pixel-deco">* * * * * * *</div>
+            <p class="subtitle">&gt; DRIFT. PLACE. CLEAR. &lt;</p>
+          </div>
 
-    <!-- MENU SCREEN -->
-    <div id="screen-menu" class="screen active">
-      <div class="menu-container">
-        <div class="title-block">
-          <div class="pixel-deco">* * * * * * *</div>
-          <h1 class="game-title">SPACE<br><span class="title-accent">BLOCKS</span></h1>
-          <div class="pixel-deco">* * * * * * *</div>
-          <p class="subtitle">&gt; DRIFT. PLACE. CLEAR. &lt;</p>
+          <div class="mode-cards">
+            <button
+              class="px-btn mode-card"
+              id="btn-classic"
+              onclick="startGame('classic')"
+            >
+              <span class="btn-icon">&#x221E;</span>
+              <span class="btn-label">CLASSIC</span>
+              <span class="btn-sub">ENDLESS MODE</span>
+            </button>
+            <button
+              class="px-btn mode-card adventure-btn"
+              id="btn-adventure"
+              onclick="startGame('adventure')"
+            >
+              <span class="btn-icon">&#x2605;</span>
+              <span class="btn-label">ADVENTURE</span>
+              <span class="btn-sub">LEVEL STAGES</span>
+            </button>
+          </div>
+
+          <div class="px-panel hs-panel">
+            <div class="px-panel-title">HI-SCORE</div>
+            <div class="hs-value" id="menu-highscore">000000</div>
+          </div>
+
+          <!-- Menu Audio Controls -->
+          <div
+            class="game-audio-controls"
+            id="audio-controls-menu"
+            style="margin-top: -10px"
+          >
+            <div class="volume-container">
+              <span class="volume-label">VOL</span>
+              <input
+                type="range"
+                class="volume-slider"
+                min="0"
+                max="1"
+                step="0.05"
+                value="0.5"
+                oninput="updateVolume(this.value)"
+              />
+            </div>
+            <button
+              class="px-btn-sm audio-toggle"
+              onclick="toggleAudio()"
+              title="Toggle Sound"
+            >
+              SFX:ON
+            </button>
+          </div>
+
+          <div class="controls-hint">
+            <span>DRAG&gt;PLACE</span>
+            <span>TAP&gt;ROTATE</span>
+            <span>LINE&gt;CLEAR</span>
+          </div>
         </div>
+      </div>
 
-        <div class="mode-cards">
-          <button class="px-btn mode-card" id="btn-classic" onclick="startGame('classic')">
-            <span class="btn-icon">&#x221E;</span>
-            <span class="btn-label">CLASSIC</span>
-            <span class="btn-sub">ENDLESS MODE</span>
+      <!-- GAME SCREEN -->
+      <div id="screen-game" class="screen">
+        <div id="hud-top">
+          <button class="px-btn-sm" id="btn-back" onclick="showMenu()">
+            &#x25C4; MENU
           </button>
-          <button class="px-btn mode-card adventure-btn" id="btn-adventure" onclick="startGame('adventure')">
-            <span class="btn-icon">&#x2605;</span>
-            <span class="btn-label">ADVENTURE</span>
-            <span class="btn-sub">LEVEL STAGES</span>
+          <div id="hud-center">
+            <div id="mode-label">CLASSIC</div>
+            <div id="level-label" class="hidden">
+              LVL <span id="level-num">1</span>
+            </div>
+          </div>
+
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: flex-end;
+              position: relative;
+            "
+          >
+            <div id="hud-scores">
+              <div class="score-box">
+                <div class="score-label">SCORE</div>
+                <div class="score-val" id="score-display">0</div>
+              </div>
+              <div class="score-box">
+                <div class="score-label">BEST</div>
+                <div class="score-val" id="best-display">0</div>
+              </div>
+            </div>
+
+            <!-- Game Screen Audio Controls -->
+            <div class="game-audio-controls" id="audio-controls-game">
+              <div class="volume-container">
+                <span class="volume-label">VOL</span>
+                <input
+                  type="range"
+                  class="volume-slider"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value="0.5"
+                  oninput="updateVolume(this.value)"
+                />
+              </div>
+              <button
+                class="px-btn-sm audio-toggle"
+                onclick="toggleAudio()"
+                title="Toggle Sound"
+              >
+                SFX:ON
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="objective-bar" class="hidden">
+          <span id="objective-text">CLEAR 10 LINES</span>
+          <div class="px-progress-track">
+            <div id="objective-progress-bar" class="px-progress-fill"></div>
+          </div>
+          <span id="objective-count">0/10</span>
+        </div>
+
+        <div id="game-area">
+          <div id="canvas-wrap">
+            <canvas id="gameCanvas"></canvas>
+            <canvas id="fxCanvas"></canvas>
+            <canvas id="ghostCanvas"></canvas>
+          </div>
+        </div>
+
+        <div id="combo-flash" class="hidden"></div>
+
+        <div id="shape-tray">
+          <div class="tray-label">&#x25BA; NEXT PIECES &#x25C4;</div>
+          <div id="shape-slots">
+            <div class="shape-slot" id="slot-0">
+              <canvas
+                class="slot-canvas"
+                id="slot-canvas-0"
+                width="90"
+                height="90"
+              ></canvas>
+              <div class="slot-hint">TAP&#x21BA;</div>
+            </div>
+            <div class="shape-slot" id="slot-1">
+              <canvas
+                class="slot-canvas"
+                id="slot-canvas-1"
+                width="90"
+                height="90"
+              ></canvas>
+              <div class="slot-hint">TAP&#x21BA;</div>
+            </div>
+            <div class="shape-slot" id="slot-2">
+              <canvas
+                class="slot-canvas"
+                id="slot-canvas-2"
+                width="90"
+                height="90"
+              ></canvas>
+              <div class="slot-hint">TAP&#x21BA;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME OVER SCREEN -->
+      <div id="screen-gameover" class="screen">
+        <div class="px-panel go-panel">
+          <div class="go-skull">&#x2620;</div>
+          <h2 class="go-title">GAME OVER</h2>
+          <div class="go-sub">THE VOID CLAIMS YOU</div>
+          <div class="go-scores">
+            <div class="go-score-item">
+              <div class="go-score-label">SCORE</div>
+              <div class="go-score-val" id="go-score">0</div>
+            </div>
+            <div class="go-score-item">
+              <div class="go-score-label">BEST</div>
+              <div class="go-score-val gold" id="go-best">0</div>
+            </div>
+          </div>
+          <div id="go-stars" class="hidden">
+            <span class="go-star" id="go-star-1">&#x2606;</span>
+            <span class="go-star" id="go-star-2">&#x2606;</span>
+            <span class="go-star" id="go-star-3">&#x2606;</span>
+          </div>
+          <div class="go-buttons">
+            <button class="px-btn" onclick="restartGame()">
+              &#x25BA; RETRY
+            </button>
+            <button class="px-btn secondary" onclick="showMenu()">
+              &#x2302; MENU
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEVEL COMPLETE SCREEN -->
+      <div id="screen-levelup" class="screen">
+        <div class="px-panel lu-panel">
+          <h2 class="lu-title">STAGE CLEAR!</h2>
+          <div class="lu-stars">
+            <span class="lu-star" id="lu-star-1">&#x2606;</span>
+            <span class="lu-star" id="lu-star-2">&#x2606;</span>
+            <span class="lu-star" id="lu-star-3">&#x2606;</span>
+          </div>
+          <div class="lu-score-row">
+            <span class="lu-score-label">SCORE</span>
+            <span class="lu-score-val" id="lu-score">0</span>
+          </div>
+          <button
+            class="px-btn"
+            onclick="nextLevel()"
+            style="margin-top: 1.5rem"
+          >
+            &#x25BA; NEXT STAGE
           </button>
         </div>
-
-        <div class="px-panel hs-panel">
-          <div class="px-panel-title">HI-SCORE</div>
-          <div class="hs-value" id="menu-highscore">000000</div>
-        </div>
-
-        <div class="controls-hint">
-          <span>DRAG&gt;PLACE</span>
-          <span>TAP&gt;ROTATE</span>
-          <span>LINE&gt;CLEAR</span>
-        </div>
       </div>
     </div>
+    <!-- /app -->
 
-    <!-- GAME SCREEN -->
-    <div id="screen-game" class="screen">
-      <div id="hud-top">
-        <button class="px-btn-sm" id="btn-back" onclick="showMenu()">&#x25C4; MENU</button>
-        <div id="hud-center">
-          <div id="mode-label">CLASSIC</div>
-          <div id="level-label" class="hidden">LVL <span id="level-num">1</span></div>
-        </div>
-        <div id="hud-scores">
-          <div class="score-box">
-            <div class="score-label">SCORE</div>
-            <div class="score-val" id="score-display">0</div>
-          </div>
-          <div class="score-box">
-            <div class="score-label">BEST</div>
-            <div class="score-val" id="best-display">0</div>
-          </div>
-        </div>
-      </div>
+    <canvas id="drag-ghost" width="200" height="200"></canvas>
 
-      <div id="objective-bar" class="hidden">
-        <span id="objective-text">CLEAR 10 LINES</span>
-        <div class="px-progress-track">
-          <div id="objective-progress-bar" class="px-progress-fill"></div>
-        </div>
-        <span id="objective-count">0/10</span>
-      </div>
-
-      <div id="game-area">
-        <div id="canvas-wrap">
-          <canvas id="gameCanvas"></canvas>
-          <canvas id="fxCanvas"></canvas>
-          <canvas id="ghostCanvas"></canvas>
-        </div>
-      </div>
-
-      <div id="combo-flash" class="hidden"></div>
-
-      <div id="shape-tray">
-        <div class="tray-label">&#x25BA; NEXT PIECES &#x25C4;</div>
-        <div id="shape-slots">
-          <div class="shape-slot" id="slot-0">
-            <canvas class="slot-canvas" id="slot-canvas-0" width="90" height="90"></canvas>
-            <div class="slot-hint">TAP&#x21BA;</div>
-          </div>
-          <div class="shape-slot" id="slot-1">
-            <canvas class="slot-canvas" id="slot-canvas-1" width="90" height="90"></canvas>
-            <div class="slot-hint">TAP&#x21BA;</div>
-          </div>
-          <div class="shape-slot" id="slot-2">
-            <canvas class="slot-canvas" id="slot-canvas-2" width="90" height="90"></canvas>
-            <div class="slot-hint">TAP&#x21BA;</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- GAME OVER SCREEN -->
-    <div id="screen-gameover" class="screen">
-      <div class="px-panel go-panel">
-        <div class="go-skull">&#x2620;</div>
-        <h2 class="go-title">GAME OVER</h2>
-        <div class="go-sub">THE VOID CLAIMS YOU</div>
-        <div class="go-scores">
-          <div class="go-score-item">
-            <div class="go-score-label">SCORE</div>
-            <div class="go-score-val" id="go-score">0</div>
-          </div>
-          <div class="go-score-item">
-            <div class="go-score-label">BEST</div>
-            <div class="go-score-val gold" id="go-best">0</div>
-          </div>
-        </div>
-        <div id="go-stars" class="hidden">
-          <span class="go-star" id="go-star-1">&#x2606;</span>
-          <span class="go-star" id="go-star-2">&#x2606;</span>
-          <span class="go-star" id="go-star-3">&#x2606;</span>
-        </div>
-        <div class="go-buttons">
-          <button class="px-btn" onclick="restartGame()">&#x25BA; RETRY</button>
-          <button class="px-btn secondary" onclick="showMenu()">&#x2302; MENU</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- LEVEL COMPLETE SCREEN -->
-    <div id="screen-levelup" class="screen">
-      <div class="px-panel lu-panel">
-        <h2 class="lu-title">STAGE CLEAR!</h2>
-        <div class="lu-stars">
-          <span class="lu-star" id="lu-star-1">&#x2606;</span>
-          <span class="lu-star" id="lu-star-2">&#x2606;</span>
-          <span class="lu-star" id="lu-star-3">&#x2606;</span>
-        </div>
-        <div class="lu-score-row">
-          <span class="lu-score-label">SCORE</span>
-          <span class="lu-score-val" id="lu-score">0</span>
-        </div>
-        <button class="px-btn" onclick="nextLevel()" style="margin-top:1.5rem">&#x25BA; NEXT STAGE</button>
-      </div>
-    </div>
-
-  </div><!-- /app -->
-
-  <canvas id="drag-ghost" width="200" height="200"></canvas>
-  <div id="audio-controls">
-    <div id="volume-container" class="hidden">
-      <span class="volume-label">VOL</span>
-      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5" oninput="updateVolume(this.value)">
-    </div>
-    <button id="audio-toggle" onclick="toggleAudio()" title="Toggle Sound">SFX:ON</button>
-  </div>
-
-  <script src="game.js"></script>
-</body>
+    <script src="game.js"></script>
+  </body>
 </html>
