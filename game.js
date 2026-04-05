@@ -513,6 +513,13 @@ const GameAudio = (() => {
     tick() {
       if (!muted) bleep(1100, 0.03, 0.05);
     },
+    powerUp() {
+      if (muted) return;
+      bleep(880, 0.08, 0.12);
+      setTimeout(() => bleep(1100, 0.08, 0.12), 80);
+      setTimeout(() => bleep(1320, 0.12, 0.14), 160);
+      setTimeout(() => noiseSweep(400, 1200, 0.15, 0.08), 100);
+    },
 
     /* ── BGM control ──
      * FIX: Removed undefined `bgmHowl` references. The BGM system uses
@@ -934,6 +941,8 @@ const State = {
     gridR: -1,
     gridC: -1,
     valid: false,
+    lastGridR: -1,
+    lastGridC: -1,
   },
   cellSize: 44,
   currentInfiniteColor: 0,
@@ -1017,10 +1026,13 @@ function drawPixelBlock(c, x, y, size, colorIdx, alpha = 1) {
   const py = Math.round(y);
   const s = Math.round(size);
   const gap = 2;
-  const bev = Math.max(3, Math.round(s * 0.14));
+  const bev = Math.max(3, Math.round(s * 0.16));
 
   c.save();
   c.globalAlpha = alpha;
+
+  c.fillStyle = "rgba(0,0,0,0.35)";
+  c.fillRect(px + 3, py + 3, s, s);
 
   c.fillStyle = col.shadow;
   c.fillRect(px, py, s, s);
@@ -1028,31 +1040,22 @@ function drawPixelBlock(c, x, y, size, colorIdx, alpha = 1) {
   c.fillStyle = col.base;
   c.fillRect(px + gap, py + gap, s - gap * 2, s - gap * 2);
 
-  c.fillStyle = col.light;
+  c.fillStyle = "rgba(255,255,255,0.25)";
   c.fillRect(px + gap, py + gap, s - gap * 2, bev);
   c.fillRect(px + gap, py + gap, bev, s - gap * 2);
-  c.fillRect(px + gap + bev, py + gap + bev, 2, 2);
+
+  c.fillStyle = col.light;
+  c.fillRect(px + gap + 2, py + gap + 2, bev, bev);
 
   c.fillStyle = col.dark;
-  c.fillRect(
-    px + gap + bev,
-    py + gap + bev,
-    s - gap * 2 - bev * 2,
-    s - gap * 2 - bev * 2,
-  );
+  const innerSize = s - gap * 2 - bev * 2;
+  c.fillRect(px + gap + bev, py + gap + bev, innerSize, innerSize);
 
   c.fillStyle = col.base;
-  c.fillRect(
-    px + gap + bev + 2,
-    py + gap + bev + 2,
-    s - gap * 2 - bev * 2 - 4,
-    s - gap * 2 - bev * 2 - 4,
-  );
+  c.fillRect(px + gap + bev + 2, py + gap + bev + 2, innerSize - 4, innerSize - 4);
 
-  c.fillStyle = col.shadow;
-  c.fillRect(px + gap, py + s - gap - bev, s - gap * 2, bev);
-  c.fillRect(px + s - gap - bev, py + gap, bev, s - gap * 2);
-  c.fillRect(px + s - gap - bev - 2, py + s - gap - bev - 2, 2, 2);
+  c.fillStyle = "rgba(255,255,255,0.12)";
+  c.fillRect(px + gap + bev + 4, py + gap + bev + 4, innerSize / 3, innerSize / 3);
 
   c.restore();
 }
@@ -1125,6 +1128,62 @@ function renderGhost() {
     if (gr >= 0 && gr < GRID_SIZE && gc >= 0 && gc < GRID_SIZE) {
       drawGhostBlock(ghCtx, gc * cs, gr * cs, cs, shape.colorIdx, d.valid);
     }
+  });
+}
+
+let rainbowPhase = 0;
+
+function checkPreviewLines() {
+  const d = State.drag;
+  if (!d.active || d.slotIdx < 0 || !d.valid) return { rows: [], cols: [] };
+  const shape = State.tray[d.slotIdx];
+  if (!shape) return { rows: [], cols: [] };
+
+  const tempGrid = State.grid.map((row) => [...row]);
+  shape.cells.forEach(([dr, dc]) => {
+    const gr = d.gridR + dr;
+    const gc = d.gridC + dc;
+    if (gr >= 0 && gr < GRID_SIZE && gc >= 0 && gc < GRID_SIZE) {
+      tempGrid[gr][gc] = 0;
+    }
+  });
+
+  const rows = [];
+  const cols = [];
+  for (let r = 0; r < GRID_SIZE; r++) {
+    if (tempGrid[r].every((c) => c !== null)) rows.push(r);
+  }
+  for (let c = 0; c < GRID_SIZE; c++) {
+    if (tempGrid.every((row) => row[c] !== null)) cols.push(c);
+  }
+  return { rows, cols };
+}
+
+function renderPreviewHighlight() {
+  const d = State.drag;
+  if (!d.active || d.slotIdx < 0 || !d.valid) return;
+  const { rows, cols } = checkPreviewLines();
+  if (rows.length === 0 && cols.length === 0) return;
+
+  const cs = State.cellSize;
+  rainbowPhase = (rainbowPhase + 3) % 360;
+
+  rows.forEach((r) => {
+    const hue = (rainbowPhase + r * 30) % 360;
+    const color = `hsla(${hue}, 100%, 60%, 0.35)`;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.fillRect(0, r * cs + 2, cvs.width, cs - 4);
+    ctx.restore();
+  });
+
+  cols.forEach((c) => {
+    const hue = (rainbowPhase + c * 30 + 60) % 360;
+    const color = `hsla(${hue}, 100%, 60%, 0.35)`;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.fillRect(c * cs + 2, 0, cs - 4, cvs.height);
+    ctx.restore();
   });
 }
 
@@ -1319,6 +1378,10 @@ async function checkAndClearLines() {
     GameAudio.combo(totalLines);
   }
 
+  if (State.mode === "classic") {
+    applyPowerUp(State.combo);
+  }
+
   renderGrid();
   updateScoreDisplay();
   updateHighScore();
@@ -1387,6 +1450,132 @@ function checkGameOver() {
     (s, i) => !State.usedSlots[i] && !shapeFitsAnywhere(s),
   );
   if (blocked) triggerGameOver();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   POWER-UPS SYSTEM
+ ═══════════════════════════════════════════════════════════════ */
+
+const PowerUps = {
+  shuffle() {
+    const available = State.tray
+      .map((s, i) => (!State.usedSlots[i] ? i : -1))
+      .filter((i) => i >= 0);
+    if (available.length < 2) return;
+
+    for (let i = available.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = State.tray[available[i]];
+      State.tray[available[i]] = State.tray[available[j]];
+      State.tray[available[j]] = temp;
+    }
+    renderTray();
+  },
+
+  clearRow() {
+    const availableRows = [];
+    for (let r = 0; r < GRID_SIZE; r++) {
+      if (State.grid[r].some((c) => c !== null)) availableRows.push(r);
+    }
+    if (availableRows.length === 0) return;
+    const row = availableRows[Math.floor(Math.random() * availableRows.length)];
+    for (let c = 0; c < GRID_SIZE; c++) {
+      if (State.grid[row][c] !== null) {
+        FXParticles.spawn(
+          c * State.cellSize + State.cellSize / 2,
+          row * State.cellSize + State.cellSize / 2,
+          PIXEL_COLORS[State.grid[row][c] % PIXEL_COLORS.length].base,
+          12,
+        );
+      }
+      State.grid[row][c] = null;
+    }
+    renderGrid();
+  },
+
+  clearColumn() {
+    const availableCols = [];
+    for (let c = 0; c < GRID_SIZE; c++) {
+      if (State.grid.some((r) => r[c] !== null)) availableCols.push(c);
+    }
+    if (availableCols.length === 0) return;
+    const col = availableCols[Math.floor(Math.random() * availableCols.length)];
+    for (let r = 0; r < GRID_SIZE; r++) {
+      if (State.grid[r][col] !== null) {
+        FXParticles.spawn(
+          col * State.cellSize + State.cellSize / 2,
+          r * State.cellSize + State.cellSize / 2,
+          PIXEL_COLORS[State.grid[r][col] % PIXEL_COLORS.length].base,
+          12,
+        );
+      }
+      State.grid[r][col] = null;
+    }
+    renderGrid();
+  },
+
+  bomb(gridR, gridC) {
+    const centerR = Math.max(0, Math.min(GRID_SIZE - 1, gridR));
+    const centerC = Math.max(0, Math.min(GRID_SIZE - 1, gridC));
+    const bombCells = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const r = centerR + dr;
+        const c = centerC + dc;
+        if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
+          bombCells.push([r, c]);
+        }
+      }
+    }
+    bombCells.forEach(([r, c]) => {
+      if (State.grid[r][c] !== null) {
+        FXParticles.spawn(
+          c * State.cellSize + State.cellSize / 2,
+          r * State.cellSize + State.cellSize / 2,
+          PIXEL_COLORS[State.grid[r][c] % PIXEL_COLORS.length].base,
+          15,
+        );
+      }
+      State.grid[r][c] = null;
+    });
+    renderGrid();
+  },
+};
+
+function applyPowerUp(combo) {
+  const lastPlace = State.drag.lastGridR >= 0 ? State.drag.lastGridR : Math.floor(GRID_SIZE / 2);
+  const lastPlaceCol = State.drag.lastGridC >= 0 ? State.drag.lastGridC : Math.floor(GRID_SIZE / 2);
+
+  if (combo >= 5) {
+    PowerUps.bomb(lastPlace, lastPlaceCol);
+    showPowerUpFlash("BOMB!");
+    GameAudio.powerUp();
+  } else if (combo >= 4) {
+    PowerUps.clearColumn();
+    showPowerUpFlash("COLUMN CLEAR!");
+    GameAudio.powerUp();
+  } else if (combo >= 3) {
+    PowerUps.clearRow();
+    showPowerUpFlash("ROW CLEAR!");
+    GameAudio.powerUp();
+  } else if (combo >= 2) {
+    PowerUps.shuffle();
+    showPowerUpFlash("SHUFFLE!");
+    GameAudio.powerUp();
+  }
+}
+
+function showPowerUpFlash(msg) {
+  const el = document.getElementById("combo-flash");
+  el.className = "";
+  void el.offsetWidth;
+  el.textContent = msg;
+  el.classList.add("combo-4", "powerup-flash");
+  el.classList.remove("hidden");
+  setTimeout(() => {
+    el.classList.add("hidden");
+    el.classList.remove("powerup-flash");
+  }, 1000);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1542,8 +1731,13 @@ function moveDrag(px, py) {
 
   State.drag.gridR = r0;
   State.drag.gridC = c0;
+  if (State.drag.valid) {
+    State.drag.lastGridR = r0;
+    State.drag.lastGridC = c0;
+  }
   State.drag.valid = canPlace(shape.cells, r0, c0);
   renderGhost();
+  renderPreviewHighlight();
 }
 
 function endDrag(px, py) {
@@ -1567,6 +1761,7 @@ function endDrag(px, py) {
   d.gridC = -1;
   d.valid = false;
   d.moved = false;
+  renderGrid();
 }
 
 function rotateSlot(slotIdx) {
