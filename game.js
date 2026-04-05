@@ -1385,9 +1385,7 @@ async function checkAndClearLines() {
     GameAudio.combo(totalLines);
   }
 
-  if (State.mode === "classic") {
-    applyPowerUp(State.combo);
-  }
+  applyPowerUp(State.combo);
 
   renderGrid();
   updateScoreDisplay();
