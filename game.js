@@ -936,6 +936,7 @@ const State = {
     valid: false,
   },
   cellSize: 44,
+  currentInfiniteColor: 0,
 };
 
 function initGrid() {
@@ -1015,11 +1016,14 @@ function drawPixelBlock(c, x, y, size, colorIdx, alpha = 1) {
   const px = Math.round(x);
   const py = Math.round(y);
   const s = Math.round(size);
-  const gap = 1;
-  const bev = Math.max(2, Math.round(s * 0.12));
+  const gap = 2;
+  const bev = Math.max(3, Math.round(s * 0.14));
 
   c.save();
   c.globalAlpha = alpha;
+
+  c.fillStyle = col.shadow;
+  c.fillRect(px, py, s, s);
 
   c.fillStyle = col.base;
   c.fillRect(px + gap, py + gap, s - gap * 2, s - gap * 2);
@@ -1027,6 +1031,7 @@ function drawPixelBlock(c, x, y, size, colorIdx, alpha = 1) {
   c.fillStyle = col.light;
   c.fillRect(px + gap, py + gap, s - gap * 2, bev);
   c.fillRect(px + gap, py + gap, bev, s - gap * 2);
+  c.fillRect(px + gap + bev, py + gap + bev, 2, 2);
 
   c.fillStyle = col.dark;
   c.fillRect(
@@ -1038,15 +1043,16 @@ function drawPixelBlock(c, x, y, size, colorIdx, alpha = 1) {
 
   c.fillStyle = col.base;
   c.fillRect(
-    px + gap + bev,
-    py + gap + bev,
-    s - gap * 2 - bev * 2,
-    s - gap * 2 - bev * 2,
+    px + gap + bev + 2,
+    py + gap + bev + 2,
+    s - gap * 2 - bev * 2 - 4,
+    s - gap * 2 - bev * 2 - 4,
   );
 
   c.fillStyle = col.shadow;
   c.fillRect(px + gap, py + s - gap - bev, s - gap * 2, bev);
   c.fillRect(px + s - gap - bev, py + gap, bev, s - gap * 2);
+  c.fillRect(px + s - gap - bev - 2, py + s - gap - bev - 2, 2, 2);
 
   c.restore();
 }
@@ -1179,9 +1185,13 @@ function flashLines(rows, cols) {
 function generateShape(maxCells = 5) {
   const pool = SHAPES.filter((s) => s.cells.length <= maxCells);
   const def = pool[Math.floor(Math.random() * pool.length)];
+  const colorIdx =
+    State.mode === "classic"
+      ? State.currentInfiniteColor
+      : Math.floor(Math.random() * PIXEL_COLORS.length);
   return {
     cells: def.cells.map((c) => [...c]),
-    colorIdx: Math.floor(Math.random() * PIXEL_COLORS.length),
+    colorIdx: colorIdx,
     rotation: 0,
   };
 }
@@ -1315,6 +1325,17 @@ async function checkAndClearLines() {
   animateScoreTick();
 
   if (State.mode === "adventure") updateAdventureProgress(totalLines);
+
+  if (State.mode === "classic") {
+    const isGridEmpty = State.grid.every((row) => row.every((cell) => cell === null));
+    if (isGridEmpty) {
+      State.currentInfiniteColor = Math.floor(Math.random() * PIXEL_COLORS.length);
+      for (let i = 0; i < TRAY_COUNT; i++) {
+        if (State.tray[i]) State.tray[i].colorIdx = State.currentInfiniteColor;
+      }
+      renderTray();
+    }
+  }
 
   checkGameOver();
 }
@@ -1496,7 +1517,7 @@ function moveDrag(px, py) {
   }
 
   const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-  const touchOffsetY = isTouch ? State.cellSize * 1.8 : 0;
+  const touchOffsetY = isTouch ? State.cellSize * 3.0 : 0;
 
   const visualX = px;
   const visualY = py - touchOffsetY;
@@ -1630,6 +1651,9 @@ function startGame(mode) {
   State.totalLinesCleared = 0;
   State.advLevel = 0;
   State.advProgress = 0;
+  if (mode === "classic") {
+    State.currentInfiniteColor = Math.floor(Math.random() * PIXEL_COLORS.length);
+  }
 
   initGrid();
   fillTray();
