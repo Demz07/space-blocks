@@ -323,7 +323,6 @@ const GameAudio = (() => {
     if (sfxLoaded || typeof Howl === "undefined") return;
     sfxLoaded = true;
 
-    // Use free CDN repo files to bypass restrictive CORS policies on OGA
     clickHowl = new Howl({
       src: [
         "https://cdn.jsdelivr.net/gh/Calinou/kenney-interface-sounds@master/addons/kenney_interface_sounds/click_002.wav",
@@ -336,7 +335,6 @@ const GameAudio = (() => {
       },
     });
 
-    // Error sound for invalid placement
     errorHowl = new Howl({
       src: [
         "https://cdn.jsdelivr.net/gh/Calinou/kenney-interface-sounds@master/addons/kenney_interface_sounds/error_001.wav",
@@ -358,78 +356,56 @@ const GameAudio = (() => {
   }
 
   /* ── Fesliyan Studios BGM via Howler ── */
-  let bgmHowl = null;
-  let bgmPlaying = false;
+  const bgmInstances = {};
+  let currentBgm = null;
 
   const BGM_TRACKS = {
     menu: [
       "2020-03-22_-_8_Bit_Surf_-_FesliyanStudios.com_-_David_Renda.mp3",
       "https://www.fesliyanstudios.com/musicfiles/2014-11-09_-_8_Bit_Menu_-_www.FesliyanStudios.com%20Private%20Use/2014-11-09_-_8_Bit_Menu_-_www.FesliyanStudios.com%20Private%20Use.mp3",
-      "https://www.fesliyanstudios.com/download-link.php?src=i&id=287",
     ],
     game: [
       "2020-03-22_-_8_Bit_Surf_-_FesliyanStudios.com_-_David_Renda.mp3",
       "https://www.fesliyanstudios.com/musicfiles/2021-08-16_-_8_Bit_Adventure_-_www.FesliyanStudios.com/2021-08-16_-_8_Bit_Adventure_-_www.FesliyanStudios.com.mp3",
-      "https://www.fesliyanstudios.com/download-link.php?src=i&id=2282",
-    ],
-    gameFallback: [
-      "https://www.fesliyanstudios.com/download-link.php?src=i&id=454",
     ],
   };
 
   function startBGM(trackKey) {
-    if (typeof Howl === "undefined") return;
-    stopBGM();
-    if (muted) return;
+    if (typeof Howl === "undefined" || muted) return;
 
-    const srcs = BGM_TRACKS[trackKey] || BGM_TRACKS.game;
+    // Stop currently playing track if it's different
+    if (currentBgm && currentBgm !== bgmInstances[trackKey]) {
+      currentBgm.pause();
+    }
 
-    bgmHowl = new Howl({
-      src: srcs,
-      loop: true,
-      volume: 0,
-      html5: true, // stream — avoids full decode before play
-      autoplay: false,
-      onloaderror: () => {
-        if (trackKey === "game" && bgmHowl) {
-          try {
-            bgmHowl.unload();
-          } catch (e) {}
-          bgmHowl = new Howl({
-            src: BGM_TRACKS.gameFallback,
-            loop: true,
-            volume: 0,
-            html5: true,
-            autoplay: true,
-            onplay: () => bgmHowl.fade(0, 0.28, 1500),
-          });
-        }
-      },
-    });
-    bgmHowl.play();
-    bgmHowl.once("play", () => {
-      bgmHowl.fade(0, 0.28, 1800);
-      bgmPlaying = true;
-    });
+    // Lazy load the track only once to save resources
+    if (!bgmInstances[trackKey]) {
+      bgmInstances[trackKey] = new Howl({
+        src: BGM_TRACKS[trackKey] || BGM_TRACKS.game,
+        loop: true,
+        volume: 0,
+        html5: false, // FIX: Disabled HTML5 mode to permanently prevent pool exhaustion
+        preload: true,
+      });
+    }
+
+    currentBgm = bgmInstances[trackKey];
+
+    // Play and fade in
+    if (!currentBgm.playing()) {
+      currentBgm.play();
+      currentBgm.fade(0, 0.28, 1000);
+    }
   }
 
   function stopBGM() {
-    if (!bgmHowl) return;
-    try {
-      bgmHowl.fade(bgmHowl.volume(), 0, 600);
+    if (currentBgm) {
+      currentBgm.fade(currentBgm.volume(), 0, 600);
+      const trackToStop = currentBgm;
       setTimeout(() => {
-        if (bgmHowl) {
-          try {
-            bgmHowl.stop();
-            bgmHowl.unload();
-          } catch (e) {}
-          bgmHowl = null;
-        }
-      }, 700);
-    } catch (e) {
-      bgmHowl = null;
+        if (trackToStop) trackToStop.pause();
+      }, 600);
     }
-    bgmPlaying = false;
   }
 
   /* ── Ambient drone fallback ── */
@@ -538,14 +514,18 @@ const GameAudio = (() => {
       if (!muted) bleep(1100, 0.03, 0.05);
     },
 
-    /* ── BGM control ── */
+    /* ── BGM control ──
+     * FIX: Removed undefined `bgmHowl` references. The BGM system uses
+     * `currentBgm` (set inside startBGM()) as the active track handle.
+     * The drone fallback only starts when no Howler BGM is available.
+     */
     startMenuBGM() {
       startBGM("menu");
-      if (!bgmHowl || bgmHowl.state() === "unloaded") startDrone();
+      if (!currentBgm) startDrone();
     },
     startGameBGM() {
       startBGM("game");
-      if (!bgmHowl || bgmHowl.state() === "unloaded") startDrone();
+      if (!currentBgm) startDrone();
     },
     stopBGM() {
       stopBGM();
@@ -637,39 +617,39 @@ const MENU_SHAPES_SIMPLE = [
     [0, 1],
     [1, 0],
     [1, 1],
-  ], // 2x2 square
+  ],
   [
     [0, 0],
     [0, 1],
     [0, 2],
-  ], // horiz 3
+  ],
   [
     [0, 0],
     [1, 0],
     [2, 0],
-  ], // vert 3
+  ],
   [
     [0, 0],
     [0, 1],
     [0, 2],
     [0, 3],
-  ], // I-4
+  ],
   [
     [0, 1],
     [1, 0],
     [1, 1],
     [1, 2],
-  ], // T
+  ],
   [
     [0, 0],
     [1, 0],
     [1, 1],
-  ], // L
+  ],
   [
     [0, 0],
     [0, 1],
     [1, 1],
-  ], // S mini
+  ],
 ];
 
 let menuBlocks = [];
@@ -1500,7 +1480,6 @@ function startDrag(slotIdx, px, py) {
   document.getElementById(`slot-${slotIdx}`)?.classList.add("dragging");
   updateDragGhost(State.tray[slotIdx]);
 
-  // Directly call moveDrag to calculate precise starting coordinates
   moveDrag(px, py);
   GameAudio.drag();
 }
@@ -1516,34 +1495,27 @@ function moveDrag(px, py) {
     }
   }
 
-  // 1. Lift the block slightly above the user's finger on touch devices
-  // so their hand doesn't block the view of the piece. Desktop remains centered.
   const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
   const touchOffsetY = isTouch ? State.cellSize * 1.8 : 0;
 
   const visualX = px;
   const visualY = py - touchOffsetY;
 
-  // Move the visual floating ghost
   moveDragGhost(visualX, visualY);
 
   const shape = State.tray[State.drag.slotIdx];
   if (!shape) return;
 
-  // 2. Calculate the perfect grid snap based on the visual center of the shape
   const bounds = cellBounds(shape.cells);
   const rect = cvs.getBoundingClientRect();
   const cs = State.cellSize;
 
-  // Find cursor/finger position relative to the grid canvas bounding box
   const canvasX = visualX - rect.left;
   const canvasY = visualY - rect.top;
 
-  // Find the top-left pixel of the shape assuming it is exactly centered on the visual coordinates
   const shapeLeft = canvasX - (bounds.w * cs) / 2;
   const shapeTop = canvasY - (bounds.h * cs) / 2;
 
-  // Round to the nearest grid cell index (Creates a perfectly synced visual snapping effect)
   const r0 = Math.round(shapeTop / cs);
   const c0 = Math.round(shapeLeft / cs);
 
@@ -1563,7 +1535,6 @@ function endDrag(px, py) {
   if (d.valid) {
     placeShape(d.slotIdx, d.gridR, d.gridC);
   } else {
-    // Only play the error track if the piece was physically moved from the tray
     if (d.moved) {
       GameAudio.error();
     }
@@ -1720,31 +1691,71 @@ function restartGame() {
 }
 
 function triggerGameOver() {
+  if (!State.running) return;
   State.running = false;
   GameAudio.stopBGM();
   GameAudio.gameOver();
-  updateHighScore();
 
-  document.getElementById("go-score").textContent = formatScore(State.score);
-  document.getElementById("go-best").textContent = formatScore(State.highScore);
+  const cs = State.cellSize;
+  let blocksExploded = false;
 
-  if (State.mode === "adventure") {
-    const lvl = ADVENTURE_LEVELS[State.advLevel];
-    document.getElementById("go-stars").classList.remove("hidden");
-    const [s2, s3] = lvl ? lvl.bonusStars : [0, 0];
-    document
-      .getElementById("go-star-1")
-      .classList.toggle("earned", State.advProgress >= 0);
-    document
-      .getElementById("go-star-2")
-      .classList.toggle("earned", State.advProgress >= s2);
-    document
-      .getElementById("go-star-3")
-      .classList.toggle("earned", State.advProgress >= s3);
-  } else {
-    document.getElementById("go-stars").classList.add("hidden");
+  for (let r = 0; r < GRID_SIZE; r++) {
+    for (let c = 0; c < GRID_SIZE; c++) {
+      const ci = State.grid[r][c];
+      if (ci !== null) {
+        blocksExploded = true;
+        FXParticles.spawn(
+          Math.round(c * cs + cs / 2),
+          Math.round(r * cs + cs / 2),
+          PIXEL_COLORS[ci % PIXEL_COLORS.length].base,
+          20,
+        );
+        State.grid[r][c] = null;
+      }
+    }
   }
-  showScreen("screen-gameover");
+
+  if (blocksExploded) {
+    renderGrid();
+  }
+
+  const goFlash = document.getElementById("game-over-flash");
+  if (goFlash) {
+    goFlash.classList.remove("hidden");
+    goFlash.style.animation = "none";
+    void goFlash.offsetWidth;
+    goFlash.style.animation = "px-go-pop 2.2s ease-out forwards";
+  }
+
+  setTimeout(() => {
+    if (goFlash) goFlash.classList.add("hidden");
+
+    updateHighScore();
+
+    document.getElementById("go-score").textContent = formatScore(State.score);
+    document.getElementById("go-best").textContent = formatScore(
+      State.highScore,
+    );
+
+    if (State.mode === "adventure") {
+      const lvl = ADVENTURE_LEVELS[State.advLevel];
+      document.getElementById("go-stars").classList.remove("hidden");
+      const [s2, s3] = lvl ? lvl.bonusStars : [0, 0];
+      document
+        .getElementById("go-star-1")
+        .classList.toggle("earned", State.advProgress >= 0);
+      document
+        .getElementById("go-star-2")
+        .classList.toggle("earned", State.advProgress >= s2);
+      document
+        .getElementById("go-star-3")
+        .classList.toggle("earned", State.advProgress >= s3);
+    } else {
+      document.getElementById("go-stars").classList.add("hidden");
+    }
+
+    showScreen("screen-gameover");
+  }, 2000);
 }
 
 function triggerLevelComplete() {
@@ -1824,6 +1835,10 @@ function wireButtonSounds() {
    17. INIT
 ═══════════════════════════════════════════════════════════════ */
 
+/* ═══════════════════════════════════════════════════════════════
+   17. INIT
+═══════════════════════════════════════════════════════════════ */
+
 function init() {
   loadHighScore();
   initBgParticles();
@@ -1832,16 +1847,50 @@ function init() {
   setupTouchDrag();
   resizeCanvases();
   showScreen("screen-menu");
-  GameAudio.init();
+
+  if (typeof Howler !== "undefined") {
+    Howler.autoUnlock = false; // Stop internal howler warnings on load
+  }
+
   wireButtonSounds();
 
-  const startMenuMusic = () => {
-    GameAudio.startMenuBGM();
-    document.removeEventListener("pointerdown", startMenuMusic);
-    document.removeEventListener("keydown", startMenuMusic);
+  // FIX: Properly handle AudioContext autoplay policy.
+  // We defer ALL audio startup until the first genuine user gesture.
+  let audioUnlocked = false;
+
+  const unlockAudio = () => {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+
+    // 1. Resume Howler's internal AudioContext if suspended
+    if (typeof Howler !== "undefined" && Howler.ctx) {
+      if (Howler.ctx.state === "suspended") {
+        Howler.ctx.resume();
+      }
+    }
+
+    // 2. Initialize SFX *after* the click so it doesn't trigger warnings
+    GameAudio.init();
+
+    // 3. Now it's safe to start BGM
+    if (State.running) {
+      GameAudio.startGameBGM();
+    } else {
+      GameAudio.startMenuBGM();
+    }
+
+    // Clean up event listeners so this only fires once
+    const events = ["mousedown", "touchstart", "keydown"];
+    events.forEach((evt) => {
+      window.removeEventListener(evt, unlockAudio, true);
+    });
   };
-  document.addEventListener("pointerdown", startMenuMusic, { once: true });
-  document.addEventListener("keydown", startMenuMusic, { once: true });
+
+  // `capture: true` ensures this fires before game logic consumes the initial click
+  const events = ["mousedown", "touchstart", "keydown"];
+  events.forEach((evt) => {
+    window.addEventListener(evt, unlockAudio, { once: true, capture: true });
+  });
 }
 
 if (document.readyState === "loading") {
