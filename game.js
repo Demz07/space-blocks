@@ -973,11 +973,16 @@ function resizeCanvases() {
   const gameArea = document.getElementById("game-area");
   if (!gameArea) return;
 
+  const isMobile = window.innerWidth < 500 || navigator.maxTouchPoints > 0;
+  const mobileScale = isMobile ? 0.85 : 1;
+
   const areaW = gameArea.clientWidth || window.innerWidth;
   const areaH = gameArea.clientHeight || Math.floor(window.innerHeight * 0.62);
-  const cellSize = Math.max(
-    28,
-    Math.min(Math.floor(Math.min(areaW, areaH) / GRID_SIZE) - 2, 58),
+  const cellSize = Math.floor(
+    Math.max(
+      28,
+      Math.min(Math.floor(Math.min(areaW, areaH) / GRID_SIZE) - 2, 58),
+    ) * mobileScale,
   );
   const gridPx = cellSize * GRID_SIZE;
 
@@ -994,7 +999,9 @@ function resizeCanvases() {
   wrap.style.width = gridPx + "px";
   wrap.style.height = gridPx + "px";
 
-  const slotSize = Math.max(78, Math.min(cellSize * 4, 105));
+  const slotSize = Math.floor(
+    Math.max(78, Math.min(cellSize * 4, 105)) * mobileScale,
+  );
   for (let i = 0; i < TRAY_COUNT; i++) {
     const sc = document.getElementById(`slot-canvas-${i}`);
     if (sc) {
@@ -1737,7 +1744,6 @@ function moveDrag(px, py) {
   }
   State.drag.valid = canPlace(shape.cells, r0, c0);
   renderGhost();
-  renderPreviewHighlight();
 }
 
 function endDrag(px, py) {
