@@ -19,6 +19,8 @@
       href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap"
       rel="stylesheet"
     />
+    <!-- NES.css retro framework -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nes.css/2.3.0/css/nes.min.css" />
     <link rel="stylesheet" href="style.css" />
     <!-- Hammer.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
@@ -28,6 +30,15 @@
     <script src="https://cdn.jsdelivr.net/npm/@tsparticles/all@3/tsparticles.all.bundle.min.js"></script>
   </head>
   <body>
+    <!-- SPLASH SCREEN -->
+    <div id="splash-screen" class="splash-active">
+      <div class="splash-content">
+        <img src="SpaceBlocks_Logo.png" alt="Space Blocks" class="splash-logo" />
+        <div class="splash-tagline">&gt; DRIFT. PLACE. CLEAR. &lt;</div>
+      </div>
+      <div class="splash-particles" id="splash-particles"></div>
+    </div>
+
     <div id="scanlines"></div>
     <div id="tsparticles"></div>
     <div class="nebula nebula-1"></div>
@@ -37,19 +48,15 @@
     <div id="app">
       <!-- MENU SCREEN -->
       <div id="screen-menu" class="screen active">
-        <div class="menu-container">
+        <div class="menu-container nes-container is-rounded">
           <div class="title-block">
-            <div class="pixel-deco">* * * * * * *</div>
-            <h1 class="game-title">
-              SPACE<br /><span class="title-accent">BLOCKS</span>
-            </h1>
-            <div class="pixel-deco">* * * * * * *</div>
+            <img src="SpaceBlocks_Logo.png" alt="Space Blocks" class="menu-logo" />
             <p class="subtitle">&gt; DRIFT. PLACE. CLEAR. &lt;</p>
           </div>
 
           <div class="mode-cards">
             <button
-              class="px-btn mode-card"
+              class="nes-btn is-primary mode-card"
               id="btn-classic"
               onclick="startGame('classic')"
             >
@@ -58,7 +65,7 @@
               <span class="btn-sub">ENDLESS MODE</span>
             </button>
             <button
-              class="px-btn mode-card adventure-btn"
+              class="nes-btn is-warning mode-card"
               id="btn-adventure"
               onclick="startGame('adventure')"
             >
@@ -68,7 +75,7 @@
             </button>
           </div>
 
-          <div class="px-panel hs-panel">
+          <div class="nes-container is-rounded hs-panel">
             <div class="px-panel-title">HI-SCORE</div>
             <div class="hs-value" id="menu-highscore">000000</div>
           </div>
@@ -77,13 +84,12 @@
           <div
             class="game-audio-controls"
             id="audio-controls-menu"
-            style="margin-top: -10px"
           >
             <div class="volume-container">
               <span class="volume-label">VOL</span>
               <input
                 type="range"
-                class="volume-slider"
+                class="nes-slider"
                 min="0"
                 max="1"
                 step="0.05"
@@ -92,7 +98,7 @@
               />
             </div>
             <button
-              class="px-btn-sm audio-toggle"
+              class="nes-btn is-small audio-toggle"
               onclick="toggleAudio()"
               title="Toggle Sound"
             >
@@ -132,8 +138,8 @@
 
       <!-- GAME SCREEN -->
       <div id="screen-game" class="screen">
-        <div id="hud-top">
-          <button class="px-btn-sm" id="btn-back" onclick="showMenu()">
+        <div id="hud-top" class="nes-container is-rounded">
+          <button class="nes-btn is-small" id="btn-back" onclick="showMenu()">
             &#x25C4; MENU
           </button>
           <div id="hud-center">
@@ -143,23 +149,14 @@
             </div>
           </div>
 
-          <div
-            style="
-              display: flex;
-              flex-direction: column;
-              align-items: flex-end;
-              position: relative;
-            "
-          >
-            <div id="hud-scores">
-              <div class="score-box">
-                <div class="score-label">SCORE</div>
-                <div class="score-val" id="score-display">0</div>
-              </div>
-              <div class="score-box">
-                <div class="score-label">BEST</div>
-                <div class="score-val" id="best-display">0</div>
-              </div>
+          <div id="hud-scores">
+            <div class="nes-container is-rounded score-box">
+              <div class="score-label">SCORE</div>
+              <div class="score-val" id="score-display">0</div>
+            </div>
+            <div class="nes-container is-rounded score-box">
+              <div class="score-label">BEST</div>
+              <div class="score-val" id="best-display">0</div>
             </div>
 
             <!-- Game Screen Audio Controls -->
@@ -168,7 +165,7 @@
                 <span class="volume-label">VOL</span>
                 <input
                   type="range"
-                  class="volume-slider"
+                  class="nes-slider"
                   min="0"
                   max="1"
                   step="0.05"
@@ -177,7 +174,7 @@
                 />
               </div>
               <button
-                class="px-btn-sm audio-toggle"
+                class="nes-btn is-small audio-toggle"
                 onclick="toggleAudio()"
                 title="Toggle Sound"
               >
@@ -187,16 +184,16 @@
           </div>
         </div>
 
-        <div id="objective-bar" class="hidden">
+        <div id="objective-bar" class="nes-container is-rounded hidden">
           <span id="objective-text">CLEAR 10 LINES</span>
-          <div class="px-progress-track">
-            <div id="objective-progress-bar" class="px-progress-fill"></div>
+          <div class="nes-progress">
+            <progress id="objective-progress-bar" class="nes-progress is-success" value="0" max="100"></progress>
           </div>
           <span id="objective-count">0/10</span>
         </div>
 
         <div id="game-area">
-          <div id="canvas-wrap">
+          <div id="canvas-wrap" class="nes-container is-rounded">
             <canvas id="gameCanvas"></canvas>
             <canvas id="fxCanvas"></canvas>
             <canvas id="ghostCanvas"></canvas>
@@ -206,10 +203,10 @@
         <div id="combo-flash" class="hidden"></div>
         <div id="game-over-flash" class="hidden">GAME OVER</div>
 
-        <div id="shape-tray">
+        <div id="shape-tray" class="nes-container is-rounded">
           <div class="tray-label">&#x25BA; NEXT PIECES &#x25C4;</div>
           <div id="shape-slots">
-            <div class="shape-slot" id="slot-0">
+            <div class="shape-slot nes-container is-rounded" id="slot-0">
               <canvas
                 class="slot-canvas"
                 id="slot-canvas-0"
@@ -218,7 +215,7 @@
               ></canvas>
               <div class="slot-hint">TAP&#x21BA;</div>
             </div>
-            <div class="shape-slot" id="slot-1">
+            <div class="shape-slot nes-container is-rounded" id="slot-1">
               <canvas
                 class="slot-canvas"
                 id="slot-canvas-1"
@@ -227,7 +224,7 @@
               ></canvas>
               <div class="slot-hint">TAP&#x21BA;</div>
             </div>
-            <div class="shape-slot" id="slot-2">
+            <div class="shape-slot nes-container is-rounded" id="slot-2">
               <canvas
                 class="slot-canvas"
                 id="slot-canvas-2"
@@ -242,16 +239,16 @@
 
       <!-- GAME OVER SCREEN -->
       <div id="screen-gameover" class="screen">
-        <div class="px-panel go-panel">
+        <div class="nes-container is-rounded go-panel">
           <div class="go-skull">&#x2620;</div>
           <h2 class="go-title">GAME OVER</h2>
           <div class="go-sub">THE VOID CLAIMS YOU</div>
           <div class="go-scores">
-            <div class="go-score-item">
+            <div class="nes-container is-rounded go-score-item">
               <div class="go-score-label">SCORE</div>
               <div class="go-score-val" id="go-score">0</div>
             </div>
-            <div class="go-score-item">
+            <div class="nes-container is-rounded go-score-item">
               <div class="go-score-label">BEST</div>
               <div class="go-score-val gold" id="go-best">0</div>
             </div>
@@ -262,10 +259,10 @@
             <span class="go-star" id="go-star-3">&#x2606;</span>
           </div>
           <div class="go-buttons">
-            <button class="px-btn" onclick="restartGame()">
+            <button class="nes-btn is-primary" onclick="restartGame()">
               &#x25BA; RETRY
             </button>
-            <button class="px-btn secondary" onclick="showMenu()">
+            <button class="nes-btn is-warning" onclick="showMenu()">
               &#x2302; MENU
             </button>
           </div>
@@ -274,21 +271,20 @@
 
       <!-- LEVEL COMPLETE SCREEN -->
       <div id="screen-levelup" class="screen">
-        <div class="px-panel lu-panel">
+        <div class="nes-container is-rounded lu-panel">
           <h2 class="lu-title">STAGE CLEAR!</h2>
           <div class="lu-stars">
             <span class="lu-star" id="lu-star-1">&#x2606;</span>
             <span class="lu-star" id="lu-star-2">&#x2606;</span>
             <span class="lu-star" id="lu-star-3">&#x2606;</span>
           </div>
-          <div class="lu-score-row">
+          <div class="nes-container is-rounded lu-score-row">
             <span class="lu-score-label">SCORE</span>
             <span class="lu-score-val" id="lu-score">0</span>
           </div>
           <button
-            class="px-btn"
+            class="nes-btn is-success"
             onclick="nextLevel()"
-            style="margin-top: 1.5rem"
           >
             &#x25BA; NEXT STAGE
           </button>

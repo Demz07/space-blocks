@@ -1844,7 +1844,10 @@ function updateAdventureProgress(linesCleared) {
   else State.advProgress = State.score;
 
   const pct = Math.min(100, (State.advProgress / lvl.target) * 100);
-  document.getElementById("objective-progress-bar").style.width = pct + "%";
+  const progressBar = document.getElementById("objective-progress-bar");
+  if (progressBar) {
+    progressBar.value = pct;
+  }
   document.getElementById("objective-count").textContent =
     `${Math.min(State.advProgress, lvl.target)}/${lvl.target}`;
 
@@ -2073,9 +2076,23 @@ function wireButtonSounds() {
 
 /* ═══════════════════════════════════════════════════════════════
    17. INIT
-═══════════════════════════════════════════════════════════════ */
+ ═══════════════════════════════════════════════════════════════ */
+
+function showSplash() {
+  const splash = document.getElementById("splash-screen");
+  splash.classList.remove("splash-hidden");
+  
+  setTimeout(() => {
+    splash.classList.add("splash-hidden");
+    setTimeout(() => {
+      splash.style.display = "none";
+    }, 500);
+  }, 2500);
+}
 
 function init() {
+  showSplash();
+  
   loadHighScore();
   initBgParticles();
   initMenuCanvas();

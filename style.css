@@ -35,6 +35,66 @@
   --px-shadow-sm: 2px 2px 0 #000;
 }
 
+/* ── Splash Screen ───────────────────────────────────────────── */
+#splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: var(--bg-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transition: opacity 0.5s ease-out;
+  pointer-events: none;
+}
+
+#splash-screen.splash-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  animation: splash-bounce 0.6s ease-out;
+}
+
+.splash-logo {
+  width: min(75vw, 400px);
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(4px 4px 0 #000);
+}
+
+.splash-tagline {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.6rem, 2vw, 0.9rem);
+  color: var(--px-cyan);
+  text-shadow: 2px 2px 0 #000;
+  letter-spacing: 0.1em;
+  animation: splash-pulse 1.5s ease-in-out infinite;
+}
+
+.splash-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@keyframes splash-bounce {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes splash-pulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
 /* ── Reset ─────────────────────────────────────────────────── */
 *,
 *::before,
@@ -267,9 +327,58 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 1.6rem;
-  padding: 1.5rem;
+  padding: 2rem;
   max-width: 480px;
   width: 100%;
+  background: var(--bg-glass);
+}
+
+.menu-logo {
+  width: min(70vw, 320px);
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(3px 3px 0 #000);
+}
+
+/* NES.css button overrides */
+.menu-container .nes-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 1rem 2rem;
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+  min-width: 200px;
+  transition: transform 0.1s;
+}
+
+.menu-container .nes-btn:active {
+  transform: translateY(2px);
+}
+
+.menu-container .nes-btn.is-primary {
+  background: #00f8ff;
+  color: #000;
+}
+
+.menu-container .nes-btn.is-warning {
+  background: #ffdd00;
+  color: #000;
+}
+
+.btn-icon {
+  font-size: 1.2rem;
+}
+
+.btn-label {
+  font-size: 0.9rem;
+}
+
+.btn-sub {
+  font-family: var(--font-vt);
+  font-size: 0.9rem;
+  opacity: 0.8;
 }
 
 /* Title */
@@ -984,6 +1093,224 @@ body {
   text-shadow:
     2px 2px 0 #000,
     0 0 8px rgba(255, 221, 0, 0.5);
+}
+
+/* NES.css slider styling */
+.nes-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 80px;
+  height: 8px;
+  background: var(--bg-panel);
+  border: 2px solid var(--border-dim);
+  outline: none;
+}
+
+.nes-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--px-cyan);
+  border: 2px solid #000;
+  cursor: pointer;
+}
+
+.nes-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: var(--px-cyan);
+  border: 2px solid #000;
+  cursor: pointer;
+}
+
+/* NES.css container overrides for game theme */
+.nes-container.is-rounded {
+  background: var(--bg-glass);
+  border-color: var(--border-dim);
+}
+
+/* HUD styling */
+#hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem;
+}
+
+#hud-center {
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+  color: var(--px-cyan);
+  text-shadow: 2px 2px 0 #000;
+}
+
+#hud-scores {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+#hud-scores .score-box {
+  padding: 0.5rem 0.75rem;
+}
+
+.score-label {
+  font-family: var(--font-vt);
+  font-size: 0.8rem;
+  color: var(--px-dim);
+}
+
+.score-val {
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  color: var(--px-cyan);
+}
+
+/* Objective bar */
+#objective-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+#objective-bar span {
+  font-family: var(--font-vt);
+  font-size: 1rem;
+  color: var(--px-white);
+}
+
+.nes-progress {
+  flex: 1;
+}
+
+.nes-progress progress.nes-progress {
+  height: 16px;
+}
+
+/* Shape tray */
+#shape-tray {
+  padding: 0.75rem;
+}
+
+.tray-label {
+  font-family: var(--font-vt);
+  font-size: 1rem;
+  color: var(--px-dim);
+  margin-bottom: 0.5rem;
+  text-align: center;
+}
+
+#shape-slots {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.shape-slot {
+  padding: 0.5rem;
+  min-width: 80px;
+  min-height: 80px;
+}
+
+.slot-hint {
+  font-family: var(--font-vt);
+  font-size: 0.7rem;
+  color: var(--px-dim);
+  margin-top: 0.25rem;
+}
+
+/* Game over / Level up panels */
+.go-panel,
+.lu-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.go-title,
+.lu-title {
+  font-family: var(--font-pixel);
+  font-size: 1.2rem;
+  color: var(--px-red);
+  text-shadow: 2px 2px 0 #000;
+}
+
+.lu-title {
+  color: var(--px-lime);
+}
+
+.go-sub {
+  font-family: var(--font-vt);
+  font-size: 1.1rem;
+  color: var(--px-dim);
+}
+
+.go-scores {
+  display: flex;
+  gap: 1rem;
+  width: 100%;
+  justify-content: center;
+}
+
+.go-score-item {
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+
+.go-score-label {
+  font-family: var(--font-vt);
+  font-size: 0.9rem;
+  color: var(--px-dim);
+}
+
+.go-score-val {
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  color: var(--px-white);
+}
+
+.go-score-val.gold {
+  color: var(--px-gold);
+}
+
+.go-buttons {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.go-buttons .nes-btn {
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  padding: 0.75rem 1.5rem;
+}
+
+/* Stars */
+.lu-stars {
+  font-size: 2rem;
+  color: var(--px-dim);
+}
+
+.lu-star.active {
+  color: var(--px-gold);
+  text-shadow: 0 0 10px var(--px-gold);
+}
+
+.go-star.earned {
+  color: var(--px-gold);
+}
+
+.go-star,
+.lu-star {
+  transition: color 0.3s;
 }
 
 /* ── Utility ───────────────────────────────────────────────── */
