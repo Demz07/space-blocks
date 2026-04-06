@@ -665,9 +665,9 @@ function initMenuCanvas() {
   menuCanvas = document.createElement("canvas");
   menuCanvas.style.cssText = `
     position:fixed; inset:0; z-index:1; pointer-events:none;
-    image-rendering:pixelated; opacity:0.18;
+    image-rendering:pixelated; opacity:1.5;
   `;
-  document.body.appendChild(menuCanvas);
+  document.body.insertBefore(menuCanvas, document.body.firstChild);
   menuCtx = menuCanvas.getContext("2d");
   menuCtx.imageSmoothingEnabled = false;
   resizeMenuCanvas();
@@ -683,12 +683,12 @@ function resizeMenuCanvas() {
 
 function spawnMenuBlocks() {
   menuBlocks = [];
-  const count = Math.floor(window.innerWidth / 80);
+  const count = Math.floor(window.innerWidth / 50);
   for (let i = 0; i < count; i++) addMenuBlock(true);
 }
 
 function addMenuBlock(randomY = false) {
-  const cellSz = 14 + Math.floor(Math.random() * 10);
+  const cellSz = 16 + Math.floor(Math.random() * 14);
   const shape =
     MENU_SHAPES_SIMPLE[Math.floor(Math.random() * MENU_SHAPES_SIMPLE.length)];
   const colIdx = Math.floor(Math.random() * PIXEL_COLORS.length);
@@ -703,7 +703,7 @@ function addMenuBlock(randomY = false) {
     cellSz,
     x,
     y,
-    vy: 0.3 + Math.random() * 0.7,
+    vy: 0.4 + Math.random() * 0.9,
     rotation: Math.floor(Math.random() * 4),
   });
 }
@@ -1059,10 +1059,20 @@ function drawPixelBlock(c, x, y, size, colorIdx, alpha = 1) {
   c.fillRect(px + gap + bev, py + gap + bev, innerSize, innerSize);
 
   c.fillStyle = col.base;
-  c.fillRect(px + gap + bev + 2, py + gap + bev + 2, innerSize - 4, innerSize - 4);
+  c.fillRect(
+    px + gap + bev + 2,
+    py + gap + bev + 2,
+    innerSize - 4,
+    innerSize - 4,
+  );
 
   c.fillStyle = "rgba(255,255,255,0.12)";
-  c.fillRect(px + gap + bev + 4, py + gap + bev + 4, innerSize / 3, innerSize / 3);
+  c.fillRect(
+    px + gap + bev + 4,
+    py + gap + bev + 4,
+    innerSize / 3,
+    innerSize / 3,
+  );
 
   c.restore();
 }
@@ -1395,9 +1405,13 @@ async function checkAndClearLines() {
   if (State.mode === "adventure") updateAdventureProgress(totalLines);
 
   if (State.mode === "classic") {
-    const isGridEmpty = State.grid.every((row) => row.every((cell) => cell === null));
+    const isGridEmpty = State.grid.every((row) =>
+      row.every((cell) => cell === null),
+    );
     if (isGridEmpty) {
-      State.currentInfiniteColor = Math.floor(Math.random() * PIXEL_COLORS.length);
+      State.currentInfiniteColor = Math.floor(
+        Math.random() * PIXEL_COLORS.length,
+      );
       for (let i = 0; i < TRAY_COUNT; i++) {
         if (State.tray[i]) State.tray[i].colorIdx = State.currentInfiniteColor;
       }
@@ -1556,8 +1570,14 @@ const PowerUps = {
 };
 
 function applyPowerUp(combo) {
-  const lastPlace = State.drag.lastGridR >= 0 ? State.drag.lastGridR : Math.floor(GRID_SIZE / 2);
-  const lastPlaceCol = State.drag.lastGridC >= 0 ? State.drag.lastGridC : Math.floor(GRID_SIZE / 2);
+  const lastPlace =
+    State.drag.lastGridR >= 0
+      ? State.drag.lastGridR
+      : Math.floor(GRID_SIZE / 2);
+  const lastPlaceCol =
+    State.drag.lastGridC >= 0
+      ? State.drag.lastGridC
+      : Math.floor(GRID_SIZE / 2);
 
   if (combo >= 5) {
     PowerUps.bomb(lastPlace, lastPlaceCol);
@@ -1867,7 +1887,9 @@ function startGame(mode) {
   State.advLevel = 0;
   State.advProgress = 0;
   if (mode === "classic") {
-    State.currentInfiniteColor = Math.floor(Math.random() * PIXEL_COLORS.length);
+    State.currentInfiniteColor = Math.floor(
+      Math.random() * PIXEL_COLORS.length,
+    );
   }
 
   initGrid();
@@ -2081,7 +2103,8 @@ function wireButtonSounds() {
 function showSplash() {
   const splash = document.getElementById("splash-screen");
   splash.classList.remove("splash-hidden");
-  
+  showMenuCanvas();
+
   setTimeout(() => {
     splash.classList.add("splash-hidden");
     setTimeout(() => {
@@ -2092,10 +2115,11 @@ function showSplash() {
 
 function init() {
   showSplash();
-  
+
   loadHighScore();
   initBgParticles();
   initMenuCanvas();
+  showMenuCanvas();
   setupMouseDrag();
   setupTouchDrag();
   resizeCanvases();
