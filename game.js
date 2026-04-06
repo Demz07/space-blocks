@@ -1423,9 +1423,17 @@ function showComboFlash(lines, combo, pts) {
             ? `COMBO x${combo}! +${pts}`
             : `+${pts}`;
   el.textContent = msg;
-  el.classList.add(`combo-${Math.min(lines, 4)}`);
+  const glowLevel = Math.min(lines, 4);
+  el.classList.add(`combo-${glowLevel}`);
   el.classList.remove("hidden");
-  setTimeout(() => el.classList.add("hidden"), 850);
+
+  const wrap = document.getElementById("canvas-wrap");
+  wrap.classList.add(`combo-glow-${glowLevel}`);
+
+  setTimeout(() => {
+    el.classList.add("hidden");
+    wrap.classList.remove(`combo-glow-${glowLevel}`);
+  }, 850);
 }
 
 function animateScoreTick() {
@@ -1577,9 +1585,14 @@ function showPowerUpFlash(msg) {
   el.textContent = msg;
   el.classList.add("combo-4", "powerup-flash");
   el.classList.remove("hidden");
+
+  const wrap = document.getElementById("canvas-wrap");
+  wrap.classList.add("powerup-glow");
+
   setTimeout(() => {
     el.classList.add("hidden");
     el.classList.remove("powerup-flash");
+    wrap.classList.remove("powerup-glow");
   }, 1000);
 }
 

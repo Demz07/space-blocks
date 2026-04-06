@@ -529,7 +529,43 @@ body {
     4px 4px 0 #000,
     0 0 20px rgba(0, 248, 255, 0.08);
   image-rendering: pixelated;
+  transition: box-shadow 0.15s ease-out;
 }
+
+/* Combo glow effects */
+#canvas-wrap.combo-glow-1 {
+  box-shadow:
+    0 0 0 1px #000,
+    4px 4px 0 #000,
+    0 0 15px var(--px-cyan),
+    0 0 30px rgba(0, 248, 255, 0.5);
+}
+#canvas-wrap.combo-glow-2 {
+  box-shadow:
+    0 0 0 1px #000,
+    4px 4px 0 #000,
+    0 0 20px var(--px-lime),
+    0 0 40px rgba(0, 255, 85, 0.5);
+  border-color: var(--px-lime);
+}
+#canvas-wrap.combo-glow-3 {
+  box-shadow:
+    0 0 0 1px #000,
+    4px 4px 0 #000,
+    0 0 25px var(--px-gold),
+    0 0 50px rgba(255, 221, 0, 0.6);
+  border-color: var(--px-gold);
+}
+#canvas-wrap.combo-glow-4,
+#canvas-wrap.powerup-glow {
+  box-shadow:
+    0 0 0 1px #000,
+    4px 4px 0 #000,
+    0 0 30px var(--px-magenta),
+    0 0 60px rgba(255, 0, 221, 0.7);
+  border-color: var(--px-magenta);
+}
+
 #canvas-wrap canvas {
   position: absolute;
   top: 0;
