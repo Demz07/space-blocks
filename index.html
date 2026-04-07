@@ -38,6 +38,7 @@
 
     <div id="scanlines"></div>
     <div id="tsparticles"></div>
+    <canvas id="shootingStarsCanvas"></canvas>
     <div class="nebula nebula-1"></div>
     <div class="nebula nebula-2"></div>
     <div id="crt-vignette"></div>
@@ -82,31 +83,12 @@
             class="game-audio-controls"
             id="audio-controls-menu"
           >
-            <div class="volume-container">
-              <span class="volume-label">VOL</span>
-              <input
-                type="range"
-                class="nes-slider"
-                min="0"
-                max="1"
-                step="0.05"
-                value="0.5"
-                oninput="updateVolume(this.value)"
-              />
-            </div>
             <button
-              class="nes-btn is-small audio-toggle"
-              onclick="toggleAudio()"
-              title="Toggle Sound"
+              class="nes-btn is-small settings-btn"
+              onclick="openSettingsModal()"
+              title="Settings"
             >
-              SFX:ON
-            </button>
-            <button
-              class="nes-btn is-small voice-toggle"
-              onclick="toggleVoice()"
-              title="Toggle Voice"
-            >
-              VOICE:ON
+              &#x2699; SETTINGS
             </button>
           </div>
 
@@ -163,35 +145,13 @@
               <div class="score-val" id="best-display">0</div>
             </div>
 
-            <!-- Game Screen Audio Controls -->
-            <div class="game-audio-controls" id="audio-controls-game">
-              <div class="volume-container">
-                <span class="volume-label">VOL</span>
-                <input
-                  type="range"
-                  class="nes-slider"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value="0.5"
-                  oninput="updateVolume(this.value)"
-                />
-              </div>
-              <button
-                class="nes-btn is-small audio-toggle"
-                onclick="toggleAudio()"
-                title="Toggle Sound"
-              >
-                SFX:ON
-              </button>
-              <button
-                class="nes-btn is-small voice-toggle"
-                onclick="toggleVoice()"
-                title="Toggle Voice"
-              >
-                VOICE:ON
-              </button>
-            </div>
+            <button
+              class="nes-btn is-small settings-btn"
+              onclick="openSettingsModal()"
+              title="Settings"
+            >
+              &#x2699; SETTINGS
+            </button>
           </div>
         </div>
 
@@ -303,6 +263,37 @@
       </div>
     </div>
     <!-- /app -->
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal-overlay" class="settings-overlay hidden" onclick="closeSettingsModal()"></div>
+    <div id="settings-modal" class="nes-dialog is-dark settings-dialog">
+      <div class="settings-header">
+        <h3>&#x2699; SETTINGS</h3>
+        <button class="nes-btn is-small" onclick="closeSettingsModal()">&#x2716;</button>
+      </div>
+      <div class="settings-body">
+        <div class="setting-row">
+          <span class="setting-label">SFX</span>
+          <button class="nes-btn is-small sfx-toggle" onclick="toggleSFX()">SFX:ON</button>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">BGM</span>
+          <button class="nes-btn is-small bgm-toggle" onclick="toggleBGM()">BGM:ON</button>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">VOLUME</span>
+          <input
+            type="range"
+            class="nes-slider"
+            min="0"
+            max="1"
+            step="0.05"
+            value="0.5"
+            oninput="updateVolume(this.value)"
+          />
+        </div>
+      </div>
+    </div>
 
     <canvas id="drag-ghost" width="200" height="200"></canvas>
 

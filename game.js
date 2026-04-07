@@ -371,7 +371,7 @@ const GameAudio = (() => {
   };
 
   function startBGM(trackKey) {
-    if (typeof Howl === "undefined" || muted) return;
+    if (typeof Howl === "undefined" || muted || bgmMuted) return;
 
     // Stop currently playing track if it's different
     if (currentBgm && currentBgm !== bgmInstances[trackKey]) {
@@ -527,12 +527,10 @@ const GameAudio = (() => {
      * The drone fallback only starts when no Howler BGM is available.
      */
     startMenuBGM() {
-      startBGM("menu");
-      if (!currentBgm) startDrone();
+      if (!bgmMuted) { startBGM("menu"); if (!currentBgm) startDrone(); }
     },
     startGameBGM() {
-      startBGM("game");
-      if (!currentBgm) startDrone();
+      if (!bgmMuted) { startBGM("game"); if (!currentBgm) startDrone(); }
     },
     stopBGM() {
       stopBGM();
@@ -541,16 +539,7 @@ const GameAudio = (() => {
 
     toggleMute() {
       muted = !muted;
-      document.querySelectorAll(".audio-toggle").forEach((el) => {
-        if (el) el.textContent = muted ? "SFX:OFF" : "SFX:ON";
-      });
-      if (muted) {
-        stopBGM();
-        stopDrone();
-      } else {
-        if (State.running) this.startGameBGM();
-        else this.startMenuBGM();
-      }
+      updateSettingsModalButtons();
     },
 
     setVolume(v) {
@@ -563,12 +552,43 @@ const GameAudio = (() => {
 
 function toggleAudio() {
   GameAudio.toggleMute();
+  updateSettingsModalButtons();
+}
+function toggleSFX() {
+  GameAudio.toggleMute();
+  updateSettingsModalButtons();
+}
+function toggleBGM() {
+  bgmMuted = !bgmMuted;
+  if (bgmMuted) {
+    GameAudio.stopBGM();
+  } else {
+    if (State.running) GameAudio.startGameBGM();
+    else GameAudio.startMenuBGM();
+  }
+  updateSettingsModalButtons();
 }
 function updateVolume(v) {
   GameAudio.setVolume(parseFloat(v));
-  document.querySelectorAll(".volume-slider").forEach((el) => {
-    if (el.value !== v) el.value = v;
+  document.querySelectorAll(".volume-slider, .nes-slider").forEach((el) => {
+    if (el.type === "range" && el.value !== v) el.value = v;
   });
+}
+function openSettingsModal() {
+  GameAudio.btnClick();
+  updateSettingsModalButtons();
+  document.getElementById("settings-modal-overlay").classList.remove("hidden");
+  document.getElementById("settings-modal").classList.remove("hidden");
+}
+function closeSettingsModal() {
+  document.getElementById("settings-modal-overlay").classList.add("hidden");
+  document.getElementById("settings-modal").classList.add("hidden");
+}
+function updateSettingsModalButtons() {
+  const sfxBtn = document.querySelector(".sfx-toggle");
+  const bgmBtn = document.querySelector(".bgm-toggle");
+  if (sfxBtn) sfxBtn.textContent = GameAudio.muted ? "SFX:OFF" : "SFX:ON";
+  if (bgmBtn) bgmBtn.textContent = bgmMuted ? "BGM:OFF" : "BGM:ON";
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -844,12 +864,28 @@ const ShootingStars = (() => {
   let rafId = null;
   let spawnTimeout = null;
   let running = false;
+  let canvas = null;
+  let ctx = null;
 
   function getCtx() {
-    const c = fxCvs;
-    if (!c) return null;
-    return fxCtx;
+    if (!canvas) {
+      canvas = document.getElementById("shootingStarsCanvas");
+      if (canvas) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+      }
+    }
+    return ctx;
   }
+
+  window.addEventListener("resize", () => {
+    if (canvas) {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+  });
 
   function spawnStar() {
     if (!running) return;
@@ -1381,10 +1417,7 @@ function flashLines(rows, cols) {
     11. POPUP WORDS & VOICE OVER
  ═══════════════════════════════════════════════════════════════ */
 
-let voiceMuted = false;
-const POPUP_WORDS = {
-  spin: ["SPIN!", "TURN!"],
-};
+let bgmMuted = false;
 
 function showPopupWord(word, color = "cyan") {
   const el = document.createElement("div");
@@ -1392,42 +1425,6 @@ function showPopupWord(word, color = "cyan") {
   el.textContent = word;
   document.body.appendChild(el);
   el.addEventListener("animationend", () => el.remove());
-}
-
-function speakWord(word) {
-  if (voiceMuted || typeof speechSynthesis === "undefined") return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(word.replace(/[!]/g, ""));
-  u.rate = 1.35;
-  u.pitch = 1.25;
-  u.volume = 0.9;
-  const voices = speechSynthesis.getVoices();
-  const preferred = voices.find(
-    (v) =>
-      v.lang.startsWith("en") &&
-      (v.name.includes("Female") ||
-        v.name.includes("Samantha") ||
-        v.name.includes("Google") ||
-        v.name.includes("Microsoft") ||
-        v.name.includes("Zira") ||
-        v.name.includes("Hazel") ||
-        v.name.includes("Natural")),
-  );
-  if (preferred) u.voice = preferred;
-  speechSynthesis.speak(u);
-}
-
-function popupAndSpeak(word, color = "cyan") {
-  showPopupWord(word, color);
-  speakWord(word);
-}
-
-function toggleVoice() {
-  voiceMuted = !voiceMuted;
-  document.querySelectorAll(".voice-toggle").forEach((el) => {
-    el.textContent = voiceMuted ? "VOICE:OFF" : "VOICE:ON";
-  });
-  if (voiceMuted) speechSynthesis.cancel();
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1451,8 +1448,6 @@ function generateShape(maxCells = 5) {
 function rotateShape(shape) {
   shape.cells = rotateCells(shape.cells);
   shape.rotation = (shape.rotation + 1) % 4;
-  const spinWord = POPUP_WORDS.spin[Math.floor(Math.random() * POPUP_WORDS.spin.length)];
-  popupAndSpeak(spinWord, "purple");
 }
 
 function fillTray() {
@@ -1499,6 +1494,10 @@ function placeShape(slotIdx, r0, c0) {
   renderGrid();
   updateScoreDisplay();
   updateSlotClasses();
+
+  const placeWords = ["NICE!", "GREAT!", "BLOCK!", "PLACED!", "WOW!"];
+  const placeWord = placeWords[Math.floor(Math.random() * placeWords.length)];
+  showPopupWord(placeWord, "cyan");
 
   if (State.usedSlots.every((u) => u)) fillTray();
 
@@ -1570,20 +1569,20 @@ async function checkAndClearLines() {
   GameAudio.clear(totalLines);
 
   if (totalLines >= 4) {
-    popupAndSpeak("ULTRA!", "magenta");
+    showPopupWord("ULTRA!", "magenta");
   } else if (totalLines >= 3) {
-    popupAndSpeak("TRIPLE!", "gold");
+    showPopupWord("TRIPLE!", "gold");
   } else if (totalLines >= 2) {
-    popupAndSpeak("DOUBLE!", "lime");
+    showPopupWord("DOUBLE!", "lime");
   } else {
-    popupAndSpeak("CLEAR!", "cyan");
+    showPopupWord("CLEAR!", "cyan");
   }
 
   if (State.combo >= 2) {
     setTimeout(() => {
       const comboWord = `COMBO x${State.combo}!`;
       const comboColor = State.combo >= 4 ? "magenta" : State.combo >= 3 ? "gold" : "lime";
-      popupAndSpeak(comboWord, comboColor);
+      showPopupWord(comboWord, comboColor);
     }, 500);
   }
 
@@ -1780,22 +1779,22 @@ function applyPowerUp(combo) {
     PowerUps.bomb(lastPlace, lastPlaceCol);
     showPowerUpFlash("BOMB!");
     GameAudio.powerUp();
-    popupAndSpeak("BOMB!", "magenta");
+    showPopupWord("BOMB!", "magenta");
   } else if (combo >= 4) {
     PowerUps.clearColumn();
     showPowerUpFlash("COLUMN CLEAR!");
     GameAudio.powerUp();
-    popupAndSpeak("COLUMN CLEAR!", "gold");
+    showPopupWord("COLUMN CLEAR!", "gold");
   } else if (combo >= 3) {
     PowerUps.clearRow();
     showPowerUpFlash("ROW CLEAR!");
     GameAudio.powerUp();
-    popupAndSpeak("ROW CLEAR!", "gold");
+    showPopupWord("ROW CLEAR!", "gold");
   } else if (combo >= 2) {
     PowerUps.shuffle();
     showPowerUpFlash("SHUFFLE!");
     GameAudio.powerUp();
-    popupAndSpeak("SHUFFLE!", "lime");
+    showPopupWord("SHUFFLE!", "lime");
   }
 }
 
@@ -2358,12 +2357,6 @@ function init() {
       GameAudio.startGameBGM();
     } else {
       GameAudio.startMenuBGM();
-    }
-
-    // 4. Preload speech synthesis voices
-    if (typeof speechSynthesis !== "undefined") {
-      speechSynthesis.getVoices();
-      speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
     }
 
     // Clean up event listeners so this only fires once
