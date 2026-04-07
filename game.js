@@ -1255,8 +1255,61 @@ function flashLines(rows, cols) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   11. SHAPE LOGIC
-═══════════════════════════════════════════════════════════════ */
+    11. POPUP WORDS & VOICE OVER
+ ═══════════════════════════════════════════════════════════════ */
+
+let voiceMuted = false;
+const POPUP_WORDS = {
+  spin: ["SPIN!", "TURN!"],
+};
+
+function showPopupWord(word, color = "cyan") {
+  const el = document.createElement("div");
+  el.className = `popup-word color-${color}`;
+  el.textContent = word;
+  document.body.appendChild(el);
+  el.addEventListener("animationend", () => el.remove());
+}
+
+function speakWord(word) {
+  if (voiceMuted || typeof speechSynthesis === "undefined") return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(word.replace(/[!]/g, ""));
+  u.rate = 1.35;
+  u.pitch = 1.25;
+  u.volume = 0.9;
+  const voices = speechSynthesis.getVoices();
+  const preferred = voices.find(
+    (v) =>
+      v.lang.startsWith("en") &&
+      (v.name.includes("Female") ||
+        v.name.includes("Samantha") ||
+        v.name.includes("Google") ||
+        v.name.includes("Microsoft") ||
+        v.name.includes("Zira") ||
+        v.name.includes("Hazel") ||
+        v.name.includes("Natural")),
+  );
+  if (preferred) u.voice = preferred;
+  speechSynthesis.speak(u);
+}
+
+function popupAndSpeak(word, color = "cyan") {
+  showPopupWord(word, color);
+  speakWord(word);
+}
+
+function toggleVoice() {
+  voiceMuted = !voiceMuted;
+  document.querySelectorAll(".voice-toggle").forEach((el) => {
+    el.textContent = voiceMuted ? "VOICE:OFF" : "VOICE:ON";
+  });
+  if (voiceMuted) speechSynthesis.cancel();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+    12. SHAPE LOGIC
+ ═══════════════════════════════════════════════════════════════ */
 
 function generateShape(maxCells = 5) {
   const pool = SHAPES.filter((s) => s.cells.length <= maxCells);
@@ -1275,6 +1328,8 @@ function generateShape(maxCells = 5) {
 function rotateShape(shape) {
   shape.cells = rotateCells(shape.cells);
   shape.rotation = (shape.rotation + 1) % 4;
+  const spinWord = POPUP_WORDS.spin[Math.floor(Math.random() * POPUP_WORDS.spin.length)];
+  popupAndSpeak(spinWord, "purple");
 }
 
 function fillTray() {
@@ -1390,6 +1445,25 @@ async function checkAndClearLines() {
   });
 
   GameAudio.clear(totalLines);
+
+  if (totalLines >= 4) {
+    popupAndSpeak("ULTRA!", "magenta");
+  } else if (totalLines >= 3) {
+    popupAndSpeak("TRIPLE!", "gold");
+  } else if (totalLines >= 2) {
+    popupAndSpeak("DOUBLE!", "lime");
+  } else {
+    popupAndSpeak("CLEAR!", "cyan");
+  }
+
+  if (State.combo >= 2) {
+    setTimeout(() => {
+      const comboWord = `COMBO x${State.combo}!`;
+      const comboColor = State.combo >= 4 ? "magenta" : State.combo >= 3 ? "gold" : "lime";
+      popupAndSpeak(comboWord, comboColor);
+    }, 500);
+  }
+
   if (totalLines >= 2 || State.combo >= 2) {
     showComboFlash(totalLines, State.combo, earned);
     GameAudio.combo(totalLines);
@@ -1583,18 +1657,22 @@ function applyPowerUp(combo) {
     PowerUps.bomb(lastPlace, lastPlaceCol);
     showPowerUpFlash("BOMB!");
     GameAudio.powerUp();
+    popupAndSpeak("BOMB!", "magenta");
   } else if (combo >= 4) {
     PowerUps.clearColumn();
     showPowerUpFlash("COLUMN CLEAR!");
     GameAudio.powerUp();
+    popupAndSpeak("COLUMN CLEAR!", "gold");
   } else if (combo >= 3) {
     PowerUps.clearRow();
     showPowerUpFlash("ROW CLEAR!");
     GameAudio.powerUp();
+    popupAndSpeak("ROW CLEAR!", "gold");
   } else if (combo >= 2) {
     PowerUps.shuffle();
     showPowerUpFlash("SHUFFLE!");
     GameAudio.powerUp();
+    popupAndSpeak("SHUFFLE!", "lime");
   }
 }
 
@@ -2154,6 +2232,12 @@ function init() {
       GameAudio.startGameBGM();
     } else {
       GameAudio.startMenuBGM();
+    }
+
+    // 4. Preload speech synthesis voices
+    if (typeof speechSynthesis !== "undefined") {
+      speechSynthesis.getVoices();
+      speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
     }
 
     // Clean up event listeners so this only fires once
