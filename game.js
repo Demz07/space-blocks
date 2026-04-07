@@ -1552,15 +1552,21 @@ async function checkAndClearLines() {
   await flashLines(fullRows, fullCols);
 
   const cs = State.cellSize;
+  const rect = cvs.getBoundingClientRect();
+  const gridWidth = GRID_SIZE * cs;
+  const gridHeight = GRID_SIZE * cs;
+  const gridOffsetX = (cvs.width - gridWidth) / 2;
+  const gridOffsetY = (cvs.height - gridHeight) / 2;
+
   let popupX, popupY;
   if (fullRows.length > 0) {
     const avgRow = fullRows.reduce((a, b) => a + b, 0) / fullRows.length;
-    popupX = cvs.width / 2;
-    popupY = Math.round(avgRow * cs + cs / 2);
+    popupX = rect.left + gridOffsetX + (GRID_SIZE * cs) / 2;
+    popupY = rect.top + gridOffsetY + (avgRow * cs);
   } else if (fullCols.length > 0) {
     const avgCol = fullCols.reduce((a, b) => a + b, 0) / fullCols.length;
-    popupX = Math.round(avgCol * cs + cs / 2);
-    popupY = cvs.height / 2;
+    popupX = rect.left + gridOffsetX + (avgCol * cs);
+    popupY = rect.top + gridOffsetY + (GRID_SIZE * cs) / 2;
   }
 
   fullRows.forEach((r) => {
@@ -1595,32 +1601,27 @@ async function checkAndClearLines() {
 
   GameAudio.clear(totalLines);
 
+  let mainWord, mainColor;
   if (totalLines >= 4) {
-    showPopupWord("ULTRA!", "magenta", popupX, popupY);
+    mainWord = "ULTRA!";
+    mainColor = "magenta";
   } else if (totalLines >= 3) {
-    showPopupWord("TRIPLE!", "gold", popupX, popupY);
+    mainWord = "TRIPLE!";
+    mainColor = "gold";
   } else if (totalLines >= 2) {
-    showPopupWord("DOUBLE!", "lime", popupX, popupY);
+    mainWord = "DOUBLE!";
+    mainColor = "lime";
   } else {
-    showPopupWord("CLEAR!", "cyan", popupX, popupY);
+    mainWord = "CLEAR!";
+    mainColor = "cyan";
   }
 
   if (State.combo >= 2) {
-    setTimeout(() => {
-      const comboWord = `COMBO x${State.combo}!`;
-      const comboColor = State.combo >= 4 ? "magenta" : State.combo >= 3 ? "gold" : "lime";
-      showPopupWord(comboWord, comboColor, popupX, popupY);
-    }, 500);
+    mainWord = `COMBO x${State.combo}!`;
+    mainColor = State.combo >= 4 ? "magenta" : State.combo >= 3 ? "gold" : "lime";
   }
 
-  if (State.combo >= 2) {
-    setTimeout(() => {
-      const comboWord = `COMBO x${State.combo}!`;
-      const comboColor =
-        State.combo >= 4 ? "magenta" : State.combo >= 3 ? "gold" : "lime";
-      showPopupWord(comboWord, comboColor);
-    }, 500);
-  }
+  showPopupWord(mainWord, mainColor, popupX, popupY);
 
   if (totalLines >= 2 || State.combo >= 2) {
     showComboFlash(totalLines, State.combo, earned);
