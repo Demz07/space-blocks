@@ -527,10 +527,16 @@ const GameAudio = (() => {
      * The drone fallback only starts when no Howler BGM is available.
      */
     startMenuBGM() {
-      if (!bgmMuted) { startBGM("menu"); if (!currentBgm) startDrone(); }
+      if (!bgmMuted) {
+        startBGM("menu");
+        if (!currentBgm) startDrone();
+      }
     },
     startGameBGM() {
-      if (!bgmMuted) { startBGM("game"); if (!currentBgm) startDrone(); }
+      if (!bgmMuted) {
+        startBGM("game");
+        if (!currentBgm) startDrone();
+      }
     },
     stopBGM() {
       stopBGM();
@@ -607,7 +613,9 @@ async function initBgParticles() {
         fullScreen: { enable: true, zIndex: 0 },
         particles: {
           number: { value: 120, density: { enable: true, area: 900 } },
-          color: { value: ["#ffffff", "#88bbff", "#aaddff", "#ffdd00", "#8844ff"] },
+          color: {
+            value: ["#ffffff", "#88bbff", "#aaddff", "#ffdd00", "#8844ff"],
+          },
           shape: { type: "circle" },
           opacity: {
             value: { min: 0.1, max: 0.9 },
@@ -911,7 +919,10 @@ const ShootingStars = (() => {
     const segSize = 2 + Math.floor(Math.random() * 2);
 
     stars.push({
-      x, y, vx, vy,
+      x,
+      y,
+      vx,
+      vy,
       color,
       trailLen,
       segSize,
@@ -941,7 +952,12 @@ const ShootingStars = (() => {
       s.y += s.vy;
       s.life -= s.decay;
 
-      if (s.life <= 0 || s.x < -100 || s.x > window.innerWidth + 100 || s.y > window.innerHeight + 100) {
+      if (
+        s.life <= 0 ||
+        s.x < -100 ||
+        s.x > window.innerWidth + 100 ||
+        s.y > window.innerHeight + 100
+      ) {
         stars.splice(i, 1);
         continue;
       }
@@ -952,12 +968,17 @@ const ShootingStars = (() => {
         if (alpha <= 0) continue;
         const trailX = s.x - s.vx * t * 0.6;
         const trailY = s.y - s.vy * t * 0.6;
-        const size = s.segSize * (1 - t / s.trailLen * 0.5);
+        const size = s.segSize * (1 - (t / s.trailLen) * 0.5);
 
         c.save();
         c.globalAlpha = alpha;
         c.fillStyle = s.color;
-        c.fillRect(Math.round(trailX), Math.round(trailY), Math.round(size), Math.round(size));
+        c.fillRect(
+          Math.round(trailX),
+          Math.round(trailY),
+          Math.round(size),
+          Math.round(size),
+        );
         c.restore();
       }
 
@@ -1419,10 +1440,15 @@ function flashLines(rows, cols) {
 
 let bgmMuted = false;
 
-function showPopupWord(word, color = "cyan") {
+function showPopupWord(word, color = "cyan", x, y) {
   const el = document.createElement("div");
   el.className = `popup-word color-${color}`;
   el.textContent = word;
+  if (x !== undefined && y !== undefined) {
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    el.style.transform = "translate(-50%, -50%)";
+  }
   document.body.appendChild(el);
   el.addEventListener("animationend", () => el.remove());
 }
@@ -1483,24 +1509,14 @@ function canPlace(cells, r0, c0) {
 function placeShape(slotIdx, r0, c0) {
   const shape = State.tray[slotIdx];
   if (!shape || !canPlace(shape.cells, r0, c0)) return false;
-
   shape.cells.forEach(([dr, dc]) => {
     State.grid[r0 + dr][c0 + dc] = shape.colorIdx;
   });
   State.usedSlots[slotIdx] = true;
-  State.score += shape.cells.length * SCORE_PER_BLOCK;
-
   GameAudio.place();
   renderGrid();
-  updateScoreDisplay();
   updateSlotClasses();
-
-  const placeWords = ["NICE!", "GREAT!", "BLOCK!", "PLACED!", "WOW!"];
-  const placeWord = placeWords[Math.floor(Math.random() * placeWords.length)];
-  showPopupWord(placeWord, "cyan");
-
   if (State.usedSlots.every((u) => u)) fillTray();
-
   setTimeout(() => checkAndClearLines(), 60);
   return true;
 }
@@ -1536,6 +1552,17 @@ async function checkAndClearLines() {
   await flashLines(fullRows, fullCols);
 
   const cs = State.cellSize;
+  let popupX, popupY;
+  if (fullRows.length > 0) {
+    const avgRow = fullRows.reduce((a, b) => a + b, 0) / fullRows.length;
+    popupX = cvs.width / 2;
+    popupY = Math.round(avgRow * cs + cs / 2);
+  } else if (fullCols.length > 0) {
+    const avgCol = fullCols.reduce((a, b) => a + b, 0) / fullCols.length;
+    popupX = Math.round(avgCol * cs + cs / 2);
+    popupY = cvs.height / 2;
+  }
+
   fullRows.forEach((r) => {
     for (let c = 0; c < GRID_SIZE; c++) {
       const ci = State.grid[r][c];
@@ -1569,19 +1596,28 @@ async function checkAndClearLines() {
   GameAudio.clear(totalLines);
 
   if (totalLines >= 4) {
-    showPopupWord("ULTRA!", "magenta");
+    showPopupWord("ULTRA!", "magenta", popupX, popupY);
   } else if (totalLines >= 3) {
-    showPopupWord("TRIPLE!", "gold");
+    showPopupWord("TRIPLE!", "gold", popupX, popupY);
   } else if (totalLines >= 2) {
-    showPopupWord("DOUBLE!", "lime");
+    showPopupWord("DOUBLE!", "lime", popupX, popupY);
   } else {
-    showPopupWord("CLEAR!", "cyan");
+    showPopupWord("CLEAR!", "cyan", popupX, popupY);
   }
 
   if (State.combo >= 2) {
     setTimeout(() => {
       const comboWord = `COMBO x${State.combo}!`;
       const comboColor = State.combo >= 4 ? "magenta" : State.combo >= 3 ? "gold" : "lime";
+      showPopupWord(comboWord, comboColor, popupX, popupY);
+    }, 500);
+  }
+
+  if (State.combo >= 2) {
+    setTimeout(() => {
+      const comboWord = `COMBO x${State.combo}!`;
+      const comboColor =
+        State.combo >= 4 ? "magenta" : State.combo >= 3 ? "gold" : "lime";
       showPopupWord(comboWord, comboColor);
     }, 500);
   }

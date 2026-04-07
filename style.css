@@ -85,14 +85,27 @@
 }
 
 @keyframes splash-bounce {
-  0% { transform: scale(0.8); opacity: 0; }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @keyframes splash-pulse {
-  0%, 100% { opacity: 0.7; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* ── Reset ─────────────────────────────────────────────────── */
@@ -358,7 +371,7 @@ body {
 }
 
 .menu-logo::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 50%;
   left: 50%;
@@ -366,23 +379,62 @@ body {
   width: 120%;
   height: 120%;
   border-radius: 12px;
-  background: radial-gradient(ellipse at center, rgba(0, 248, 255, 0.3) 0%, transparent 70%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 248, 255, 0.3) 0%,
+    transparent 70%
+  );
   animation: logo-glow 3s ease-in-out infinite;
   z-index: -1;
   pointer-events: none;
 }
 
 @keyframes logo-glow {
-  0% { background: radial-gradient(ellipse at center, rgba(0, 248, 255, 0.35) 0%, transparent 70%); }
-  25% { background: radial-gradient(ellipse at center, rgba(255, 0, 229, 0.35) 0%, transparent 70%); }
-  50% { background: radial-gradient(ellipse at center, rgba(136, 68, 255, 0.35) 0%, transparent 70%); }
-  75% { background: radial-gradient(ellipse at center, rgba(0, 255, 68, 0.35) 0%, transparent 70%); }
-  100% { background: radial-gradient(ellipse at center, rgba(0, 248, 255, 0.35) 0%, transparent 70%); }
+  0% {
+    background: radial-gradient(
+      ellipse at center,
+      rgba(0, 248, 255, 0.35) 0%,
+      transparent 70%
+    );
+  }
+  25% {
+    background: radial-gradient(
+      ellipse at center,
+      rgba(255, 0, 229, 0.35) 0%,
+      transparent 70%
+    );
+  }
+  50% {
+    background: radial-gradient(
+      ellipse at center,
+      rgba(136, 68, 255, 0.35) 0%,
+      transparent 70%
+    );
+  }
+  75% {
+    background: radial-gradient(
+      ellipse at center,
+      rgba(0, 255, 68, 0.35) 0%,
+      transparent 70%
+    );
+  }
+  100% {
+    background: radial-gradient(
+      ellipse at center,
+      rgba(0, 248, 255, 0.35) 0%,
+      transparent 70%
+    );
+  }
 }
 
 @keyframes logo-bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(8px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(8px);
+  }
 }
 
 /* NES.css button overrides - Block style */
@@ -405,8 +457,13 @@ body {
 }
 
 @keyframes button-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.03); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
 }
 
 .menu-container .nes-btn:active {
@@ -423,7 +480,7 @@ body {
   background: #00f8ff;
   color: #000;
   border: 4px solid #007a90;
-  box-shadow: 
+  box-shadow:
     inset 2px 2px 0 #aaffff,
     inset -2px -2px 0 #003040,
     4px 4px 0 #000;
@@ -434,7 +491,7 @@ body {
   background: #ffdd00;
   color: #000;
   border: 4px solid #887700;
-  box-shadow: 
+  box-shadow:
     inset 2px 2px 0 #ffff99,
     inset -2px -2px 0 #333300,
     4px 4px 0 #000;
@@ -442,14 +499,14 @@ body {
 
 /* Button pressed state */
 .menu-container .nes-btn.is-primary:active {
-  box-shadow: 
+  box-shadow:
     inset 2px 2px 0 #003040,
     inset -2px -2px 0 #aaffff,
     2px 2px 0 #000;
 }
 
 .menu-container .nes-btn.is-warning:active {
-  box-shadow: 
+  box-shadow:
     inset 2px 2px 0 #333300,
     inset -2px -2px 0 #ffff99,
     2px 2px 0 #000;
@@ -597,6 +654,99 @@ body {
   .dev-footer {
     margin-top: 0.8rem;
     padding: 0.5rem;
+  }
+
+  /* ── Mobile HUD ────────────────────────────────────────── */
+  #hud-top {
+    padding: 0.25rem 0.3rem !important;
+    gap: 0.2rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #btn-back {
+    padding: 0.4rem 0.7rem !important;
+    font-size: 0.55rem !important;
+    min-height: 36px;
+    letter-spacing: 0.05em;
+  }
+
+  #hud-center {
+    order: 3;
+    width: 100%;
+    text-align: center;
+    margin-top: 0.15rem;
+  }
+
+  #mode-label {
+    font-size: 0.35rem;
+  }
+
+  #level-label {
+    font-size: 0.45rem;
+  }
+
+  #hud-scores {
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  #hud-scores .score-box {
+    padding: 0.15rem 0.3rem !important;
+    min-width: 36px;
+  }
+
+  .score-label {
+    font-size: 0.8rem !important;
+    letter-spacing: 0.1em;
+  }
+
+  .score-val {
+    font-size: 0.75rem !important;
+  }
+
+  #hud-scores .settings-btn {
+    padding: 0.3rem 0.5rem !important;
+    font-size: 0.45rem !important;
+    min-height: 26px;
+    background: var(--px-cyan) !important;
+    color: #000 !important;
+    border: 2px solid var(--px-cyan) !important;
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.3),
+      2px 2px 0 #000 !important;
+    animation: settings-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes settings-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+/* ── Tablet HUD (481px-700px) ──────────────────────────── */
+@media (min-width: 481px) and (max-width: 700px) {
+  #hud-top {
+    padding: 0.35rem 0.4rem;
+    gap: 0.4rem;
+  }
+
+  #hud-scores .score-box {
+    padding: 0.25rem 0.4rem !important;
+    min-width: 42px;
+  }
+
+  .score-val {
+    font-size: 0.65rem;
+  }
+
+  .score-label {
+    font-size: 0.32rem;
   }
 }
 
@@ -974,6 +1124,18 @@ body {
   display: block;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  animation: tray-pulse 2s ease-in-out infinite;
+}
+
+@keyframes tray-pulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.04);
+    filter: brightness(1.15) drop-shadow(0 0 4px rgba(0, 248, 255, 0.4));
+  }
 }
 .slot-hint {
   font-family: var(--font-pixel);
@@ -1487,12 +1649,24 @@ body {
   text-shadow: 3px 3px 0 #000;
   animation: px-popup-rise 1.1s steps(6) forwards;
 }
-.popup-word.color-cyan { color: var(--px-cyan); }
-.popup-word.color-lime { color: var(--px-lime); }
-.popup-word.color-gold  { color: var(--px-gold); }
-.popup-word.color-magenta { color: var(--px-magenta); }
-.popup-word.color-purple { color: var(--px-purple); }
-.popup-word.color-red   { color: var(--px-red); }
+.popup-word.color-cyan {
+  color: var(--px-cyan);
+}
+.popup-word.color-lime {
+  color: var(--px-lime);
+}
+.popup-word.color-gold {
+  color: var(--px-gold);
+}
+.popup-word.color-magenta {
+  color: var(--px-magenta);
+}
+.popup-word.color-purple {
+  color: var(--px-purple);
+}
+.popup-word.color-red {
+  color: var(--px-red);
+}
 
 @keyframes px-popup-rise {
   0% {
@@ -1549,6 +1723,11 @@ body {
   min-width: 280px;
   max-width: 340px;
   image-rendering: pixelated;
+}
+
+.settings-dialog.hidden,
+.settings-overlay.hidden {
+  display: none !important;
 }
 
 .settings-header {
