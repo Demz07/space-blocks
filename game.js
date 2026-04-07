@@ -586,15 +586,15 @@ async function initBgParticles() {
         background: { color: { value: "transparent" } },
         fullScreen: { enable: true, zIndex: 0 },
         particles: {
-          number: { value: 80, density: { enable: true, area: 900 } },
-          color: { value: ["#ffffff", "#88bbff", "#aaddff", "#8844ff"] },
+          number: { value: 120, density: { enable: true, area: 900 } },
+          color: { value: ["#ffffff", "#88bbff", "#aaddff", "#ffdd00", "#8844ff"] },
           shape: { type: "circle" },
           opacity: {
-            value: { min: 0.04, max: 0.55 },
-            animation: { enable: true, speed: 0.4, sync: false },
+            value: { min: 0.1, max: 0.9 },
+            animation: { enable: true, speed: 0.8, sync: false },
           },
           size: {
-            value: { min: 0.5, max: 1.5 },
+            value: { min: 1, max: 3 },
           },
           move: {
             enable: true,
@@ -836,7 +836,130 @@ const FXParticles = (() => {
 })();
 
 /* ═══════════════════════════════════════════════════════════════
-   7. ADVENTURE LEVELS
+    7. SHOOTING STARS
+ ═══════════════════════════════════════════════════════════════ */
+
+const ShootingStars = (() => {
+  const stars = [];
+  let rafId = null;
+  let spawnTimeout = null;
+  let running = false;
+
+  function getCtx() {
+    const c = fxCvs;
+    if (!c) return null;
+    return fxCtx;
+  }
+
+  function spawnStar() {
+    if (!running) return;
+    const cw = window.innerWidth;
+    const ch = window.innerHeight;
+    const fromTop = Math.random() > 0.3;
+
+    let x, y, vx, vy;
+    if (fromTop) {
+      x = Math.random() * cw;
+      y = -10;
+      vx = 3 + Math.random() * 4;
+      vy = 2 + Math.random() * 3;
+    } else {
+      x = cw + 10;
+      y = Math.random() * ch * 0.5;
+      vx = -(3 + Math.random() * 4);
+      vy = 2 + Math.random() * 3;
+    }
+
+    const color = Math.random() > 0.5 ? "#ffffff" : "#00e8f8";
+    const trailLen = 12 + Math.floor(Math.random() * 8);
+    const segSize = 2 + Math.floor(Math.random() * 2);
+
+    stars.push({
+      x, y, vx, vy,
+      color,
+      trailLen,
+      segSize,
+      life: 1.0,
+      decay: 0.015 + Math.random() * 0.01,
+    });
+
+    scheduleNext();
+  }
+
+  function scheduleNext() {
+    const delay = 3000 + Math.random() * 5000;
+    spawnTimeout = setTimeout(spawnStar, delay);
+  }
+
+  function loop() {
+    const c = getCtx();
+    if (!c || !running) {
+      rafId = null;
+      return;
+    }
+
+    let alive = false;
+    for (let i = stars.length - 1; i >= 0; i--) {
+      const s = stars[i];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.life -= s.decay;
+
+      if (s.life <= 0 || s.x < -100 || s.x > window.innerWidth + 100 || s.y > window.innerHeight + 100) {
+        stars.splice(i, 1);
+        continue;
+      }
+      alive = true;
+
+      for (let t = 0; t < s.trailLen; t++) {
+        const alpha = (1 - t / s.trailLen) * s.life * 0.8;
+        if (alpha <= 0) continue;
+        const trailX = s.x - s.vx * t * 0.6;
+        const trailY = s.y - s.vy * t * 0.6;
+        const size = s.segSize * (1 - t / s.trailLen * 0.5);
+
+        c.save();
+        c.globalAlpha = alpha;
+        c.fillStyle = s.color;
+        c.fillRect(Math.round(trailX), Math.round(trailY), Math.round(size), Math.round(size));
+        c.restore();
+      }
+
+      c.save();
+      c.globalAlpha = s.life;
+      c.fillStyle = "#ffffff";
+      c.fillRect(Math.round(s.x), Math.round(s.y), s.segSize, s.segSize);
+      c.restore();
+    }
+
+    if (alive || stars.length > 0) {
+      rafId = requestAnimationFrame(loop);
+    } else {
+      rafId = null;
+    }
+  }
+
+  return {
+    start() {
+      if (running) return;
+      running = true;
+      scheduleNext();
+    },
+    stop() {
+      running = false;
+      if (spawnTimeout) clearTimeout(spawnTimeout);
+      spawnTimeout = null;
+      stars.length = 0;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    },
+  };
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+    7. ADVENTURE LEVELS
 ═══════════════════════════════════════════════════════════════ */
 
 const ADVENTURE_LEVELS = [
@@ -1995,6 +2118,7 @@ function startGame(mode) {
 
   GameAudio.stopBGM();
   GameAudio.startGameBGM();
+  ShootingStars.start();
 }
 
 function loadAdventureLevel() {
@@ -2032,6 +2156,7 @@ function restartGame() {
 function triggerGameOver() {
   if (!State.running) return;
   State.running = false;
+  ShootingStars.stop();
   GameAudio.stopBGM();
   GameAudio.gameOver();
 
@@ -2134,6 +2259,7 @@ function nextLevel() {
 function showMenu() {
   GameAudio.btnClick();
   State.running = false;
+  ShootingStars.stop();
   GameAudio.stopBGM();
   showScreen("screen-menu");
   showMenuCanvas();
