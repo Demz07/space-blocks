@@ -926,6 +926,7 @@ body {
   overflow: hidden;
   width: 100%;
   max-width: 540px;
+  background: rgba(20, 30, 60, 0.6);
 }
 
 /* Canvas wrap */
