@@ -59,7 +59,7 @@
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
-  animation: splash-bounce 0.6s ease-out;
+  animation: crt-open 0.45s steps(8) 0.1s backwards;
 }
 
 .splash-logo {
@@ -84,17 +84,22 @@
   pointer-events: none;
 }
 
-@keyframes splash-bounce {
+/* CRT power-on: content snaps open from a bright horizontal slit */
+@keyframes crt-open {
   0% {
-    transform: scale(0.8);
-    opacity: 0;
+    transform: scaleY(0.04);
+    opacity: 0.3;
+    filter: brightness(2.5);
   }
-  50% {
-    transform: scale(1.05);
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+    filter: brightness(1.6);
   }
   100% {
-    transform: scale(1);
+    transform: scaleY(1);
     opacity: 1;
+    filter: brightness(1);
   }
 }
 
@@ -1640,6 +1645,74 @@ body {
 body.crt-off #scanlines,
 body.crt-off #crt-vignette {
   display: none;
+}
+
+/* ── Intro animation (CRT boot → star burst → pixel dissolve →
+      typewriter tagline). See Intro in game.js. ─────────────── */
+.splash-logo-wrap {
+  position: relative;
+  line-height: 0;
+}
+.intro-logo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  visibility: hidden;
+}
+#intro-stars-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#intro-crt-line {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 3px;
+  background: #ffffff;
+  box-shadow:
+    0 0 12px #fff,
+    0 0 30px var(--px-cyan);
+  transform: scaleX(0);
+  animation: crt-line 0.55s steps(6) forwards;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes crt-line {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  35% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  75% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+.splash-tagline.typing {
+  animation: none;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #intro-crt-line {
+    display: none;
+  }
+  .splash-boot .splash-content {
+    animation: none;
+  }
 }
 
 /* ── Pause overlay ─────────────────────────────────────────── */
