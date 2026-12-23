@@ -59,7 +59,7 @@
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
-  animation: crt-open 0.45s steps(8) 0.1s backwards;
+  animation: crt-open 0.9s steps(8) 0.15s backwards;
 }
 
 .splash-logo {
@@ -1672,7 +1672,7 @@ body.crt-off #crt-vignette {
     0 0 12px #fff,
     0 0 30px var(--px-cyan);
   transform: scaleX(0);
-  animation: crt-line 0.55s steps(6) forwards;
+  animation: crt-line 1s steps(8) forwards;
   pointer-events: none;
   z-index: 2;
 }
@@ -1698,12 +1698,67 @@ body.crt-off #crt-vignette {
   animation: none;
   opacity: 1;
 }
+
+/* Intro HUD: pixel progress bar + skip hint (10 s timeline) */
+.intro-progress {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+  pointer-events: none;
+}
+.intro-progress i {
+  width: 10px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.15);
+}
+.intro-progress i.on {
+  background: var(--px-cyan);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.4),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35),
+    0 0 6px rgba(0, 248, 255, 0.6);
+}
+.intro-skip-hint {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel);
+  font-size: 0.5rem;
+  color: var(--px-dim);
+  letter-spacing: 0.15em;
+  text-shadow: 2px 2px 0 #000;
+  white-space: nowrap;
+  z-index: 3;
+  pointer-events: none;
+  animation: hint-blink 1.4s steps(2) infinite;
+}
+@keyframes hint-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #intro-crt-line {
     display: none;
   }
   .splash-boot .splash-content {
     animation: none;
+  }
+  .intro-skip-hint,
+  .intro-progress {
+    display: none;
   }
 }
 
