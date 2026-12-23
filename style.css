@@ -627,6 +627,27 @@ body {
   border: 1px solid var(--border-dim);
   padding: 0.4rem 0.6rem;
   letter-spacing: 0.08em;
+  animation: hint-cycle 6s steps(1) infinite;
+}
+.controls-hint span:nth-child(2) {
+  animation-delay: 2s;
+}
+.controls-hint span:nth-child(3) {
+  animation-delay: 4s;
+}
+@keyframes hint-cycle {
+  0%,
+  30% {
+    color: var(--px-cyan);
+    border-color: var(--px-cyan);
+    box-shadow: 0 0 8px rgba(0, 248, 255, 0.35);
+  }
+  33%,
+  100% {
+    color: var(--px-dim);
+    border-color: var(--border-dim);
+    box-shadow: none;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1695,4 +1716,77 @@ body.crt-off #crt-vignette {
   color: var(--px-dim);
   letter-spacing: 0.08em;
   text-align: center;
+}
+
+/* ── Pixel-wipe screen transition ──────────────────────────── */
+#pixel-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  display: flex;
+  pointer-events: none;
+  visibility: hidden;
+}
+#pixel-wipe i {
+  flex: 1;
+  background: var(--bg-deep);
+  transform: scaleY(0);
+  transform-origin: bottom;
+}
+#pixel-wipe i:nth-child(1) { --wd: 0ms; }
+#pixel-wipe i:nth-child(2) { --wd: 30ms; }
+#pixel-wipe i:nth-child(3) { --wd: 60ms; }
+#pixel-wipe i:nth-child(4) { --wd: 90ms; }
+#pixel-wipe i:nth-child(5) { --wd: 120ms; }
+#pixel-wipe i:nth-child(6) { --wd: 150ms; }
+#pixel-wipe i:nth-child(7) { --wd: 180ms; }
+#pixel-wipe i:nth-child(8) { --wd: 210ms; }
+#pixel-wipe.cover,
+#pixel-wipe.retract {
+  visibility: visible;
+}
+#pixel-wipe.cover i {
+  transform: scaleY(1);
+  transition: transform 0.22s steps(4);
+  transition-delay: var(--wd);
+}
+#pixel-wipe.retract i {
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.22s steps(4);
+  transition-delay: var(--wd);
+}
+
+/* ── Mode-card extras: block preview + stat line ───────────── */
+.btn-blocks {
+  display: flex;
+  gap: 3px;
+  margin-top: 0.4rem;
+}
+.btn-blocks .blk {
+  width: 10px;
+  height: 10px;
+  display: block;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.35),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+}
+.blk-c {
+  background: #00e8f8;
+}
+.blk-m {
+  background: #ff00dd;
+}
+.blk-g {
+  background: #00ff55;
+}
+.blk-o {
+  background: #ff7700;
+}
+.btn-stat {
+  font-family: var(--font-vt);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+  margin-top: 0.3rem;
 }

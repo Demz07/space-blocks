@@ -2195,9 +2195,36 @@ function loadHighScore() {
   document.getElementById("menu-highscore").textContent = formatScore(
     State.highScore,
   );
+  const classicStat = document.getElementById("btn-stat-classic");
+  if (classicStat) classicStat.textContent = `BEST ${formatScore(State.highScore)}`;
   document.getElementById("best-display").textContent = formatScore(
     State.highScore,
   );
+}
+
+function updateAdventureStat() {
+  let cleared = 0;
+  try {
+    cleared =
+      parseInt(localStorage.getItem("spaceblocks_adv") || "0", 10) || 0;
+  } catch (e) {}
+  const el = document.getElementById("btn-stat-adventure");
+  if (!el) return;
+  el.textContent =
+    cleared >= ADVENTURE_LEVELS.length
+      ? "ALL CLEAR!"
+      : `STAGE ${cleared + 1}/${ADVENTURE_LEVELS.length}`;
+}
+
+function recordStageCleared() {
+  try {
+    const prev =
+      parseInt(localStorage.getItem("spaceblocks_adv") || "0", 10) || 0;
+    if (State.advLevel + 1 > prev) {
+      localStorage.setItem("spaceblocks_adv", State.advLevel + 1);
+    }
+  } catch (e) {}
+  updateAdventureStat();
 }
 
 function updateAdventureProgress(linesCleared) {
@@ -2414,6 +2441,7 @@ function triggerLevelComplete() {
   const lvl = ADVENTURE_LEVELS[State.advLevel];
   const [s2, s3] = lvl.bonusStars;
   document.getElementById("lu-stage-title").textContent = lvl.title;
+  recordStageCleared();
   const nextLvl = ADVENTURE_LEVELS[State.advLevel + 1];
   document.getElementById("lu-next-obj").textContent = nextLvl
     ? `NEXT: ${nextLvl.title} — ${nextLvl.objective}`
@@ -2459,11 +2487,36 @@ function showMenu() {
    16. UI HELPERS & BUTTON CLICK WIRING
 ═══════════════════════════════════════════════════════════════ */
 
+let wipeBusy = false;
+
 function showScreen(id) {
-  document
-    .querySelectorAll(".screen")
-    .forEach((s) => s.classList.remove("active"));
-  document.getElementById(id)?.classList.add("active");
+  const apply = () => {
+    document
+      .querySelectorAll(".screen")
+      .forEach((s) => s.classList.remove("active"));
+    document.getElementById(id)?.classList.add("active");
+  };
+
+  const wipe = document.getElementById("pixel-wipe");
+  const reduce =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!wipe || reduce || wipeBusy) {
+    apply();
+    return;
+  }
+
+  // Pixel-wipe: columns cover the screen, swap, then retract from the top
+  wipeBusy = true;
+  wipe.classList.add("cover");
+  setTimeout(() => {
+    apply();
+    wipe.classList.add("retract");
+    setTimeout(() => {
+      wipe.classList.remove("cover", "retract");
+      wipeBusy = false;
+    }, 500);
+  }, 400);
 }
 
 function updateSlotClasses() {
@@ -2518,6 +2571,7 @@ function init() {
 
   loadSettings();
   loadHighScore();
+  updateAdventureStat();
   initBgParticles();
   initMenuCanvas();
   showMenuCanvas();
