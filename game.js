@@ -548,6 +548,11 @@ const GameAudio = (() => {
       updateSettingsModalButtons();
     },
 
+    setMuted(v) {
+      muted = !!v;
+      updateSettingsModalButtons();
+    },
+
     setVolume(v) {
       if (typeof Howler !== "undefined") {
         Howler.volume(v);
@@ -563,6 +568,7 @@ function toggleAudio() {
 function toggleSFX() {
   GameAudio.toggleMute();
   updateSettingsModalButtons();
+  saveSettings();
 }
 function toggleBGM() {
   bgmMuted = !bgmMuted;
@@ -573,21 +579,71 @@ function toggleBGM() {
     else GameAudio.startMenuBGM();
   }
   updateSettingsModalButtons();
+  saveSettings();
+}
+function toggleCRT() {
+  crtEnabled = !crtEnabled;
+  document.body.classList.toggle("crt-off", !crtEnabled);
+  updateSettingsModalButtons();
+  saveSettings();
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        sfxMuted: GameAudio.muted,
+        bgmMuted: bgmMuted,
+        crt: crtEnabled,
+        volume: currentVolume,
+      }),
+    );
+  } catch (e) {}
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (typeof s.sfxMuted === "boolean") GameAudio.setMuted(s.sfxMuted);
+    if (typeof s.bgmMuted === "boolean") bgmMuted = s.bgmMuted;
+    if (typeof s.crt === "boolean") {
+      crtEnabled = s.crt;
+      document.body.classList.toggle("crt-off", !crtEnabled);
+    }
+    if (typeof s.volume === "number") {
+      currentVolume = s.volume;
+      GameAudio.setVolume(s.volume);
+      document.querySelectorAll(".nes-slider").forEach((el) => {
+        if (el.type === "range") el.value = s.volume;
+      });
+    }
+  } catch (e) {}
 }
 function updateVolume(v) {
-  GameAudio.setVolume(parseFloat(v));
+  currentVolume = parseFloat(v);
+  GameAudio.setVolume(currentVolume);
   document.querySelectorAll(".nes-slider").forEach((el) => {
     if (el.type === "range" && el.value !== v) el.value = v;
   });
+  saveSettings();
 }
 function openSettingsModal() {
   updateSettingsModalButtons();
+  lastFocusedBeforeModal = document.activeElement;
   document.getElementById("settings-modal-overlay").classList.remove("hidden");
   document.getElementById("settings-modal").classList.remove("hidden");
+  document.querySelector(".settings-header .nes-btn")?.focus();
 }
 function closeSettingsModal() {
   document.getElementById("settings-modal-overlay").classList.add("hidden");
   document.getElementById("settings-modal").classList.add("hidden");
+  if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+    lastFocusedBeforeModal.focus();
+  }
+  lastFocusedBeforeModal = null;
 }
 function updateSettingsModalButtons() {
   const sfxBtn = document.querySelector(".sfx-toggle");
@@ -601,6 +657,12 @@ function updateSettingsModalButtons() {
     bgmBtn.textContent = bgmMuted ? "BGM:OFF" : "BGM:ON";
     bgmBtn.classList.toggle("is-success", !bgmMuted);
     bgmBtn.classList.toggle("is-error", bgmMuted);
+  }
+  const crtBtn = document.querySelector(".crt-toggle");
+  if (crtBtn) {
+    crtBtn.textContent = crtEnabled ? "CRT:ON" : "CRT:OFF";
+    crtBtn.classList.toggle("is-success", crtEnabled);
+    crtBtn.classList.toggle("is-error", !crtEnabled);
   }
 }
 
@@ -1446,6 +1508,10 @@ function flashLines(rows, cols) {
  ═══════════════════════════════════════════════════════════════ */
 
 let bgmMuted = false;
+let crtEnabled = true;
+let currentVolume = 0.5;
+let lastFocusedBeforeModal = null;
+const SETTINGS_KEY = "spaceblocks_settings";
 
 function showPopupWord(word, color = "cyan", x, y) {
   const el = document.createElement("div");
@@ -2365,6 +2431,7 @@ function showSplash() {
 function init() {
   showSplash();
 
+  loadSettings();
   loadHighScore();
   initBgParticles();
   initMenuCanvas();
@@ -2416,6 +2483,31 @@ function init() {
   const events = ["mousedown", "touchstart", "keydown"];
   events.forEach((evt) => {
     window.addEventListener(evt, unlockAudio, { once: true, capture: true });
+  });
+
+  // Settings modal keyboard support: Esc closes, Tab is trapped inside
+  document.addEventListener("keydown", (e) => {
+    const modal = document.getElementById("settings-modal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeSettingsModal();
+    } else if (e.key === "Tab") {
+      const focusables = modal.querySelectorAll("button, input");
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (!modal.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   });
 }
 
