@@ -140,6 +140,14 @@
             </div>
 
             <button
+              class="nes-btn is-small settings-btn pause-btn"
+              id="btn-pause"
+              onclick="togglePause()"
+              title="Pause"
+            >
+              &#x23F8;
+            </button>
+            <button
               class="nes-btn is-small settings-btn"
               onclick="openSettingsModal()"
               title="Settings"
@@ -239,6 +247,8 @@
       <div id="screen-levelup" class="screen">
         <div class="nes-container is-rounded lu-panel">
           <h2 class="lu-title">STAGE CLEAR!</h2>
+          <div class="lu-stage" id="lu-stage-title"></div>
+          <div class="lu-next-obj" id="lu-next-obj"></div>
           <div class="lu-stars">
             <span class="lu-star" id="lu-star-1">&#x2606;</span>
             <span class="lu-star" id="lu-star-2">&#x2606;</span>
@@ -258,6 +268,19 @@
       </div>
     </div>
     <!-- /app -->
+
+    <!-- PAUSE OVERLAY -->
+    <div id="pause-overlay" class="pause-overlay hidden">
+      <div class="nes-container is-rounded pause-panel">
+        <div class="pause-title">&#x23F8; PAUSED</div>
+        <button class="nes-btn is-primary" onclick="togglePause()">
+          &#x25BA; RESUME
+        </button>
+        <button class="nes-btn is-warning" onclick="showMenu()">
+          &#x2302; MENU
+        </button>
+      </div>
+    </div>
 
     <!-- SETTINGS MODAL -->
     <div id="settings-modal-overlay" class="settings-overlay hidden" onclick="closeSettingsModal()"></div>
