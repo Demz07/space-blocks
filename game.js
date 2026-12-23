@@ -450,7 +450,7 @@ const GameAudio = (() => {
 
     init() {
       initHowlSfx();
-      const sliders = document.querySelectorAll(".volume-slider");
+      const sliders = document.querySelectorAll(".nes-slider");
       if (sliders.length > 0) {
         this.setVolume(parseFloat(sliders[0].value));
       }
@@ -576,12 +576,11 @@ function toggleBGM() {
 }
 function updateVolume(v) {
   GameAudio.setVolume(parseFloat(v));
-  document.querySelectorAll(".volume-slider, .nes-slider").forEach((el) => {
+  document.querySelectorAll(".nes-slider").forEach((el) => {
     if (el.type === "range" && el.value !== v) el.value = v;
   });
 }
 function openSettingsModal() {
-  GameAudio.btnClick();
   updateSettingsModalButtons();
   document.getElementById("settings-modal-overlay").classList.remove("hidden");
   document.getElementById("settings-modal").classList.remove("hidden");
@@ -593,8 +592,16 @@ function closeSettingsModal() {
 function updateSettingsModalButtons() {
   const sfxBtn = document.querySelector(".sfx-toggle");
   const bgmBtn = document.querySelector(".bgm-toggle");
-  if (sfxBtn) sfxBtn.textContent = GameAudio.muted ? "SFX:OFF" : "SFX:ON";
-  if (bgmBtn) bgmBtn.textContent = bgmMuted ? "BGM:OFF" : "BGM:ON";
+  if (sfxBtn) {
+    sfxBtn.textContent = GameAudio.muted ? "SFX:OFF" : "SFX:ON";
+    sfxBtn.classList.toggle("is-success", !GameAudio.muted);
+    sfxBtn.classList.toggle("is-error", GameAudio.muted);
+  }
+  if (bgmBtn) {
+    bgmBtn.textContent = bgmMuted ? "BGM:OFF" : "BGM:ON";
+    bgmBtn.classList.toggle("is-success", !bgmMuted);
+    bgmBtn.classList.toggle("is-error", bgmMuted);
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -2116,7 +2123,6 @@ function updateAdventureProgress(linesCleared) {
 ═══════════════════════════════════════════════════════════════ */
 
 function startGame(mode) {
-  GameAudio.btnClick();
   State.mode = mode;
   State.score = 0;
   State.combo = 0;
@@ -2164,11 +2170,10 @@ function loadAdventureLevel() {
   document.getElementById("level-num").textContent = lvl.level;
   document.getElementById("objective-text").textContent = lvl.objective;
   document.getElementById("objective-count").textContent = `0/${lvl.target}`;
-  document.getElementById("objective-progress-bar").style.width = "0%";
+  document.getElementById("objective-progress-bar").value = 0;
 }
 
 function restartGame() {
-  GameAudio.btnClick();
   State.score = 0;
   State.combo = 0;
   State.totalLinesCleared = 0;
@@ -2230,7 +2235,11 @@ function triggerGameOver() {
   setTimeout(() => {
     if (goFlash) goFlash.classList.add("hidden");
 
+    const isNewBest = State.score > 0 && State.score > State.highScore;
     updateHighScore();
+    document
+      .getElementById("go-newbest")
+      .classList.toggle("hidden", !isNewBest);
 
     document.getElementById("go-score").textContent = formatScore(State.score);
     document.getElementById("go-best").textContent = formatScore(
@@ -2278,7 +2287,6 @@ function triggerLevelComplete() {
 }
 
 function nextLevel() {
-  GameAudio.btnClick();
   State.advLevel = Math.min(State.advLevel + 1, ADVENTURE_LEVELS.length - 1);
   State.advProgress = 0;
   State.running = true;
@@ -2293,7 +2301,6 @@ function nextLevel() {
 }
 
 function showMenu() {
-  GameAudio.btnClick();
   State.running = false;
   ShootingStars.stop();
   GameAudio.stopBGM();
@@ -2327,7 +2334,7 @@ function updateSlotClasses() {
 }
 
 function wireButtonSounds() {
-  document.querySelectorAll(".px-btn, .px-btn-sm").forEach((btn) => {
+  document.querySelectorAll(".nes-btn").forEach((btn) => {
     btn.addEventListener("pointerdown", () => GameAudio.btnClick());
   });
 }
@@ -2347,6 +2354,8 @@ function showSplash() {
 
   setTimeout(() => {
     splash.classList.add("splash-hidden");
+    // Start the menu entrance choreography as the splash lifts
+    document.getElementById("screen-menu")?.classList.add("entered");
     setTimeout(() => {
       splash.style.display = "none";
     }, 500);

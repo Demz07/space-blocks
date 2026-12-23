@@ -106,25 +106,12 @@
           </div>
 
           <!-- Developer Credit Footer -->
-          <div
-            class="dev-footer"
-            style="
-              margin-top: 1.5rem;
-              text-align: center;
-              font-family: &quot;VT323&quot;, monospace;
-              font-size: 1.2rem;
-              color: #8899bb;
-              text-shadow: 2px 2px 0px #000;
-              letter-spacing: 0.05em;
-            "
-          >
+          <div class="dev-footer">
             <div>
               DEVELOPED BY:
-              <span style="color: #00e8f8">DAVE QUIBRAL PETALLANO</span>
+              <span class="dev-name">DAVE QUIBRAL PETALLANO</span>
             </div>
-            <div style="margin-top: 0.4rem; color: #ffdd00">
-              THANK YOU FOR PLAYING!
-            </div>
+            <div class="dev-thanks">THANK YOU FOR PLAYING!</div>
           </div>
         </div>
       </div>
@@ -231,6 +218,7 @@
               <div class="go-score-val gold" id="go-best">0</div>
             </div>
           </div>
+          <div id="go-newbest" class="go-newbest hidden">NEW BEST!</div>
           <div id="go-stars" class="hidden">
             <span class="go-star" id="go-star-1">&#x2606;</span>
             <span class="go-star" id="go-star-2">&#x2606;</span>
@@ -281,11 +269,11 @@
       <div class="settings-body">
         <div class="setting-row">
           <span class="setting-label">SFX</span>
-          <button class="nes-btn is-small sfx-toggle" onclick="toggleSFX()">SFX:ON</button>
+          <button class="nes-btn is-small sfx-toggle is-success" onclick="toggleSFX()">SFX:ON</button>
         </div>
         <div class="setting-row">
           <span class="setting-label">BGM</span>
-          <button class="nes-btn is-small bgm-toggle" onclick="toggleBGM()">BGM:ON</button>
+          <button class="nes-btn is-small bgm-toggle is-success" onclick="toggleBGM()">BGM:ON</button>
         </div>
         <div class="setting-row">
           <span class="setting-label">VOLUME</span>
