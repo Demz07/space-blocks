@@ -1605,3 +1605,9 @@ body {
   margin-top: 0.4rem;
   color: var(--px-gold);
 }
+
+/* CRT effect toggle (settings modal) */
+body.crt-off #scanlines,
+body.crt-off #crt-vignette {
+  display: none;
+}
