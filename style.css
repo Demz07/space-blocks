@@ -59,6 +59,11 @@
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
+  /* Hidden until the loader finishes and beginTimeline() runs */
+  opacity: 0;
+}
+.splash-intro .splash-content {
+  opacity: 1;
   animation: crt-open 0.9s steps(8) 0.15s backwards;
 }
 
@@ -1672,9 +1677,12 @@ body.crt-off #crt-vignette {
     0 0 12px #fff,
     0 0 30px var(--px-cyan);
   transform: scaleX(0);
-  animation: crt-line 1s steps(8) forwards;
+  animation: none;
   pointer-events: none;
   z-index: 2;
+}
+#splash-screen.splash-intro #intro-crt-line {
+  animation: crt-line 1s steps(8) forwards;
 }
 @keyframes crt-line {
   0% {
@@ -1699,7 +1707,74 @@ body.crt-off #crt-vignette {
   opacity: 1;
 }
 
+/* ── Intro loader: shown until the logo image has loaded; the intro
+      timeline starts from beginTimeline() in game.js. ─────────── */
+#intro-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  z-index: 5;
+  pointer-events: none;
+  transition:
+    opacity 0.3s steps(4),
+    visibility 0s linear 0.3s;
+}
+#splash-screen.splash-intro #intro-loader {
+  opacity: 0;
+  visibility: hidden;
+}
+.loader-pixels {
+  display: flex;
+  gap: 6px;
+}
+.loader-pixels i {
+  width: 14px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.14),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.4);
+  animation: loader-chase 1s linear infinite;
+}
+.loader-pixels i:nth-child(1) { animation-delay: 0s; }
+.loader-pixels i:nth-child(2) { animation-delay: 0.2s; }
+.loader-pixels i:nth-child(3) { animation-delay: 0.4s; }
+.loader-pixels i:nth-child(4) { animation-delay: 0.6s; }
+.loader-pixels i:nth-child(5) { animation-delay: 0.8s; }
+@keyframes loader-chase {
+  0%,
+  19% {
+    background: var(--px-cyan);
+    box-shadow:
+      inset 2px 2px 0 rgba(255, 255, 255, 0.45),
+      inset -2px -2px 0 rgba(0, 0, 0, 0.35),
+      0 0 8px rgba(0, 248, 255, 0.7);
+  }
+  20%,
+  100% {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 2px 2px 0 rgba(255, 255, 255, 0.14),
+      inset -2px -2px 0 rgba(0, 0, 0, 0.4);
+  }
+}
+.loader-text {
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+  color: var(--px-dim);
+  text-shadow: 2px 2px 0 #000;
+  animation: hint-blink 1.2s steps(2) infinite;
+}
+
 /* Intro HUD: pixel progress bar + skip hint (10 s timeline) */
+#splash-screen:not(.splash-intro) .intro-progress {
+  display: none;
+}
 .intro-progress {
   position: absolute;
   bottom: 5%;
@@ -1757,7 +1832,8 @@ body.crt-off #crt-vignette {
     animation: none;
   }
   .intro-skip-hint,
-  .intro-progress {
+  .intro-progress,
+  #intro-loader {
     display: none;
   }
 }

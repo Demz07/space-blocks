@@ -2558,6 +2558,8 @@ const Intro = (() => {
   const TYPE_DUR = 1800;
   const METEORS_AT = [1600, 4200, 8200];
   const PROGRESS_BLOCKS = 20;
+  // Minimum time the pre-intro loader stays on screen (even on a warm cache)
+  const MIN_LOADER = 600;
 
   let rafId = null;
   let startT = 0;
@@ -2575,6 +2577,8 @@ const Intro = (() => {
   let starsCv = null;
   let starsCtx = null;
   let lastFrameT = 0;
+  let loadGen = 0;
+  let loaderT0 = 0;
 
   function prefersReduced() {
     return (
@@ -2838,6 +2842,7 @@ const Intro = (() => {
   function finish() {
     if (done) return;
     done = true;
+    loadGen += 1; // cancel a pending loader → intro handoff
     if (rafId) cancelAnimationFrame(rafId);
     rafId = null;
 
@@ -2880,6 +2885,28 @@ const Intro = (() => {
     rafId = requestAnimationFrame(frame);
   }
 
+  // Called once the loader phase is over (logo image loaded + min hold):
+  // hides the loader, reveals the splash content and starts the 10 s timeline.
+  function beginTimeline(splash) {
+    splash.classList.add("splash-intro");
+
+    const logoReady = setupLogo();
+    setupStars();
+
+    startT = performance.now();
+    lastFrameT = 0;
+    rafId = requestAnimationFrame(frame);
+
+    // Logo may not be laid out yet — retry on following frames
+    if (!logoReady) {
+      const retry = () => {
+        if (done) return;
+        if (!setupLogo()) requestAnimationFrame(retry);
+      };
+      requestAnimationFrame(retry);
+    }
+  }
+
   return {
     start() {
       const splash = document.getElementById("splash-screen");
@@ -2887,6 +2914,7 @@ const Intro = (() => {
 
       if (prefersReduced()) {
         // Static path: everything visible, brief hold, then fade out
+        splash.classList.add("splash-intro");
         setTimeout(finish, 900);
         return;
       }
@@ -2895,6 +2923,8 @@ const Intro = (() => {
       dissolveT0 = null;
       lastTyped = -1;
       lastOn = -1;
+      loadGen += 1;
+      loaderT0 = performance.now();
 
       const tag = document.getElementById("splash-tagline");
       if (tag) {
@@ -2902,23 +2932,27 @@ const Intro = (() => {
         tag.classList.add("typing");
       }
 
-      const logoReady = setupLogo();
-      setupStars();
-
-      startT = performance.now();
-      lastFrameT = 0;
-      rafId = requestAnimationFrame(frame);
-
+      // Skip works even while the loader is still showing
       window.addEventListener("pointerdown", finish, true);
       window.addEventListener("keydown", finish, true);
 
-      // Logo may not be laid out yet — retry on following frames
-      if (!logoReady) {
-        const retry = () => {
-          if (done) return;
-          if (!setupLogo()) requestAnimationFrame(retry);
+      // Loader phase: the splash shows LOADING… until the logo image has
+      // actually loaded — only then does the intro timeline begin.
+      const gen = loadGen;
+      const img = document.getElementById("splash-logo");
+      const proceed = () => {
+        const remaining = MIN_LOADER - (performance.now() - loaderT0);
+        const go = () => {
+          if (done || gen !== loadGen) return;
+          beginTimeline(splash);
         };
-        requestAnimationFrame(retry);
+        if (remaining > 0) setTimeout(go, remaining);
+        else go();
+      };
+      if (!img || img.complete) proceed();
+      else {
+        img.addEventListener("load", proceed, { once: true });
+        img.addEventListener("error", proceed, { once: true });
       }
     },
     finish,
