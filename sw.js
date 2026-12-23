@@ -1,4 +1,4 @@
-const CACHE_NAME = "space-blocks-v3";
+const CACHE_NAME = "space-blocks-v4";
 const ASSETS = [
   "/index.html",
   "/style.css",
