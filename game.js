@@ -10,6 +10,11 @@ const SCORE_PER_BLOCK = 5;
 const SCORE_PER_LINE = 100;
 const COMBO_MULT = [1, 1, 2, 3, 5];
 
+const REDUCED_MOTION =
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const PIXEL_COLORS = [
   { base: "#00e8f8", light: "#aaffff", dark: "#007a90", shadow: "#003040" },
   { base: "#ff00dd", light: "#ff99ff", dark: "#880077", shadow: "#350030" },
@@ -680,53 +685,13 @@ function updateSettingsModalButtons() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   4. BACKGROUND PARTICLES (tsParticles — star field)
+   5. SPACE FIELD — unified background renderer
+   One canvas, one RAF loop. Modes:
+     "menu"  — drifting stars + falling blocks + meteors
+     "game"  — drifting stars + meteors
+     "off"   — cleared, loop stopped
+   Honors prefers-reduced-motion with a static single draw.
 ═══════════════════════════════════════════════════════════════ */
-
-let bgParticlesLoaded = false;
-async function initBgParticles() {
-  if (bgParticlesLoaded || typeof tsParticles === "undefined") return;
-  bgParticlesLoaded = true;
-  try {
-    await tsParticles.load({
-      id: "tsparticles",
-      options: {
-        background: { color: { value: "transparent" } },
-        fullScreen: { enable: true, zIndex: 0 },
-        particles: {
-          number: { value: 120, density: { enable: true, area: 900 } },
-          color: {
-            value: ["#ffffff", "#88bbff", "#aaddff", "#ffdd00", "#8844ff"],
-          },
-          shape: { type: "circle" },
-          opacity: {
-            value: { min: 0.1, max: 0.9 },
-            animation: { enable: true, speed: 0.8, sync: false },
-          },
-          size: {
-            value: { min: 1, max: 3 },
-          },
-          move: {
-            enable: true,
-            speed: { min: 0.03, max: 0.12 },
-            direction: "none",
-            random: true,
-            outModes: { default: "bounce" },
-          },
-        },
-        detectRetina: false,
-      },
-    });
-  } catch (e) {}
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   5. MENU FALLING BLOCKS BACKGROUND
-═══════════════════════════════════════════════════════════════ */
-
-let menuCanvas = null;
-let menuCtx = null;
-let menuRafId = null;
 
 const MENU_SHAPES_SIMPLE = [
   [
@@ -769,73 +734,147 @@ const MENU_SHAPES_SIMPLE = [
   ],
 ];
 
-let menuBlocks = [];
+const SpaceField = (() => {
+  let cv = null;
+  let ctx = null;
+  let rafId = null;
+  let mode = "off";
+  let lastT = 0;
+  let nextMeteorAt = 0;
+  let stars = [];
+  let blocks = [];
+  let meteors = [];
 
-function initMenuCanvas() {
-  menuCanvas = document.createElement("canvas");
-  menuCanvas.style.cssText = `
-    position:fixed; inset:0; z-index:1; pointer-events:none;
-    image-rendering:pixelated; opacity:1.5;
-  `;
-  document.body.insertBefore(menuCanvas, document.body.firstChild);
-  menuCtx = menuCanvas.getContext("2d");
-  menuCtx.imageSmoothingEnabled = false;
-  resizeMenuCanvas();
-  spawnMenuBlocks();
-  menuRafId = requestAnimationFrame(tickMenuBlocks);
-}
-
-function resizeMenuCanvas() {
-  if (!menuCanvas) return;
-  menuCanvas.width = window.innerWidth;
-  menuCanvas.height = window.innerHeight;
-}
-
-function spawnMenuBlocks() {
-  menuBlocks = [];
-  const count = Math.floor(window.innerWidth / 50);
-  for (let i = 0; i < count; i++) addMenuBlock(true);
-}
-
-function addMenuBlock(randomY = false) {
-  const cellSz = 16 + Math.floor(Math.random() * 14);
-  const shape =
-    MENU_SHAPES_SIMPLE[Math.floor(Math.random() * MENU_SHAPES_SIMPLE.length)];
-  const colIdx = Math.floor(Math.random() * PIXEL_COLORS.length);
-  const x = Math.random() * (window.innerWidth - cellSz * 4);
-  const y = randomY
-    ? -cellSz * 5 - Math.random() * window.innerHeight
-    : -cellSz * 5 - Math.random() * 100;
-
-  menuBlocks.push({
-    shape,
-    colIdx,
-    cellSz,
-    x,
-    y,
-    vy: 0.4 + Math.random() * 0.9,
-    rotation: Math.floor(Math.random() * 4),
-  });
-}
-
-function tickMenuBlocks() {
-  if (!menuCtx) {
-    menuRafId = requestAnimationFrame(tickMenuBlocks);
-    return;
+  function ensure() {
+    if (cv) return;
+    cv = document.getElementById("space-field");
+    if (!cv) {
+      cv = document.createElement("canvas");
+      cv.id = "space-field";
+      document.body.insertBefore(cv, document.body.firstChild);
+    }
+    ctx = cv.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    resize();
+    window.addEventListener("resize", resize);
+    seedStars();
   }
-  menuCtx.clearRect(0, 0, menuCanvas.width, menuCanvas.height);
 
-  const H = window.innerHeight;
-  menuBlocks.forEach((b, i) => {
-    b.y += b.vy;
-    if (b.y > H + 200) {
-      menuBlocks[i] = null;
-    } else {
+  function resize() {
+    if (!cv) return;
+    cv.width = window.innerWidth;
+    cv.height = window.innerHeight;
+    ctx.imageSmoothingEnabled = false;
+    if (REDUCED_MOTION && mode !== "off") drawStatic();
+  }
+
+  function seedStars() {
+    stars = Array.from({ length: 90 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      vx: 0.02 + Math.random() * 0.08,
+      size: Math.random() < 0.2 ? 2 : 1,
+      phase: Math.random() * Math.PI * 2,
+      tint: Math.random(),
+    }));
+  }
+
+  function addBlock(randomY) {
+    const cellSz = 16 + Math.floor(Math.random() * 14);
+    const shape =
+      MENU_SHAPES_SIMPLE[Math.floor(Math.random() * MENU_SHAPES_SIMPLE.length)];
+    const colIdx = Math.floor(Math.random() * PIXEL_COLORS.length);
+    const x = Math.random() * Math.max(1, window.innerWidth - cellSz * 4);
+    const y = randomY
+      ? -cellSz * 5 - Math.random() * window.innerHeight
+      : -cellSz * 5 - Math.random() * 100;
+    blocks.push({
+      shape,
+      colIdx,
+      cellSz,
+      x,
+      y,
+      vy: 0.4 + Math.random() * 0.9,
+      rotation: Math.floor(Math.random() * 4),
+    });
+  }
+
+  function seedBlocks() {
+    blocks = [];
+    const count = Math.floor(window.innerWidth / 50);
+    for (let i = 0; i < count; i++) addBlock(true);
+  }
+
+  function spawnMeteor(now) {
+    const fromLeft = Math.random() < 0.5;
+    const sp = 6 + Math.random() * 6;
+    meteors.push({
+      x: fromLeft ? -40 : cv.width + 40,
+      y: Math.random() * cv.height * 0.55,
+      vx: fromLeft ? sp : -sp,
+      vy: 1.6 + Math.random() * 2.2,
+      life: 1,
+      decay: 0.01 + Math.random() * 0.01,
+      trail: 55 + Math.random() * 55,
+      color: Math.random() < 0.3 ? "#00f8ff" : "#ffffff",
+    });
+    nextMeteorAt =
+      now +
+      (mode === "menu" ? 5000 + Math.random() * 6000 : 3500 + Math.random() * 5000);
+  }
+
+  function drawStars(now) {
+    for (const s of stars) {
+      const tw = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(now / 600 + s.phase));
+      ctx.globalAlpha = tw;
+      ctx.fillStyle =
+        s.tint < 0.72 ? "#ffffff" : s.tint < 0.88 ? "#88bbff" : "#ffdd00";
+      ctx.fillRect(Math.round(s.x), Math.round(s.y), s.size, s.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawMeteors(dt) {
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.x += m.vx * (dt / 16.7);
+      m.y += m.vy * (dt / 16.7);
+      m.life -= m.decay * (dt / 16.7);
+      if (m.life <= 0 || m.x < -140 || m.x > cv.width + 140) {
+        meteors.splice(i, 1);
+        continue;
+      }
+      const len = Math.hypot(m.vx, m.vy) || 1;
+      const tx = m.x - (m.vx / len) * m.trail;
+      const ty = m.y - (m.vy / len) * m.trail;
+      ctx.globalAlpha = Math.max(0, m.life) * 0.85;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(m.x), Math.round(m.y));
+      ctx.lineTo(Math.round(tx), Math.round(ty));
+      ctx.stroke();
+      ctx.globalAlpha = Math.max(0, m.life);
+      ctx.fillStyle = m.color;
+      ctx.fillRect(Math.round(m.x) - 1, Math.round(m.y) - 1, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBlocks(dt) {
+    const H = cv.height;
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      b.y += b.vy * (dt / 16.7);
+      if (b.y > H + 200) {
+        blocks[i] = null;
+        continue;
+      }
       let cells = b.shape;
       for (let r = 0; r < b.rotation; r++) cells = rotateCells(cells);
       cells.forEach(([row, col]) => {
         drawPixelBlock(
-          menuCtx,
+          ctx,
           b.x + col * b.cellSz,
           b.y + row * b.cellSz,
           b.cellSz,
@@ -844,19 +883,104 @@ function tickMenuBlocks() {
         );
       });
     }
-  });
-  menuBlocks = menuBlocks.filter(Boolean);
-  while (menuBlocks.length < Math.floor(window.innerWidth / 80))
-    addMenuBlock(false);
+    blocks = blocks.filter(Boolean);
+    while (blocks.length < Math.floor(window.innerWidth / 80)) addBlock(false);
+  }
 
-  menuRafId = requestAnimationFrame(tickMenuBlocks);
+  function drawStatic() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    drawStars(0);
+    if (mode === "menu") {
+      for (const b of blocks) {
+        let cells = b.shape;
+        for (let r = 0; r < b.rotation; r++) cells = rotateCells(cells);
+        cells.forEach(([row, col]) => {
+          drawPixelBlock(
+            ctx,
+            b.x + col * b.cellSz,
+            b.y + row * b.cellSz,
+            b.cellSz,
+            b.colIdx,
+            0.85,
+          );
+        });
+      }
+    }
+  }
+
+  function tick(now) {
+    rafId = requestAnimationFrame(tick);
+    const dt = Math.min(50, now - lastT || 16);
+    lastT = now;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const s of stars) {
+      s.x -= s.vx * (dt / 16.7);
+      if (s.x < -2) s.x = cv.width + 1;
+    }
+    drawStars(now);
+    if (now >= nextMeteorAt) spawnMeteor(now);
+    drawMeteors(dt);
+    if (mode === "menu") drawBlocks(dt);
+  }
+
+  function startLoop() {
+    if (rafId === null) {
+      lastT = performance.now();
+      nextMeteorAt = lastT + 2000;
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  return {
+    init() {
+      ensure();
+    },
+    resize() {
+      if (cv) resize();
+    },
+    setMode(m) {
+      if (m === mode) return;
+      ensure();
+      mode = m;
+      if (m === "off") {
+        stopLoop();
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        blocks = [];
+        meteors = [];
+        return;
+      }
+      if (m === "menu") seedBlocks();
+      if (REDUCED_MOTION) {
+        stopLoop();
+        drawStatic();
+      } else {
+        startLoop();
+      }
+    },
+  };
+})();
+
+/* ── Call-site-compatible facades ─────────────────────────── */
+function initMenuCanvas() {
+  SpaceField.init();
+  SpaceField.setMode("menu");
 }
-
+function resizeMenuCanvas() {
+  SpaceField.resize();
+}
 function showMenuCanvas() {
-  if (menuCanvas) menuCanvas.style.display = "block";
+  SpaceField.setMode("menu");
 }
 function hideMenuCanvas() {
-  if (menuCanvas) menuCanvas.style.display = "none";
+  SpaceField.setMode("off");
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -949,153 +1073,15 @@ const FXParticles = (() => {
     7. SHOOTING STARS
  ═══════════════════════════════════════════════════════════════ */
 
-const ShootingStars = (() => {
-  const stars = [];
-  let rafId = null;
-  let spawnTimeout = null;
-  let running = false;
-  let canvas = null;
-  let ctx = null;
-
-  function getCtx() {
-    if (!canvas) {
-      canvas = document.getElementById("shootingStarsCanvas");
-      if (canvas) {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        ctx = canvas.getContext("2d");
-        ctx.imageSmoothingEnabled = false;
-      }
-    }
-    return ctx;
-  }
-
-  window.addEventListener("resize", () => {
-    if (canvas) {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-  });
-
-  function spawnStar() {
-    if (!running) return;
-    const cw = window.innerWidth;
-    const ch = window.innerHeight;
-    const fromTop = Math.random() > 0.3;
-
-    let x, y, vx, vy;
-    if (fromTop) {
-      x = Math.random() * cw;
-      y = -10;
-      vx = 3 + Math.random() * 4;
-      vy = 2 + Math.random() * 3;
-    } else {
-      x = cw + 10;
-      y = Math.random() * ch * 0.5;
-      vx = -(3 + Math.random() * 4);
-      vy = 2 + Math.random() * 3;
-    }
-
-    const color = Math.random() > 0.5 ? "#ffffff" : "#00e8f8";
-    const trailLen = 12 + Math.floor(Math.random() * 8);
-    const segSize = 2 + Math.floor(Math.random() * 2);
-
-    stars.push({
-      x,
-      y,
-      vx,
-      vy,
-      color,
-      trailLen,
-      segSize,
-      life: 1.0,
-      decay: 0.015 + Math.random() * 0.01,
-    });
-
-    scheduleNext();
-  }
-
-  function scheduleNext() {
-    const delay = 3000 + Math.random() * 5000;
-    spawnTimeout = setTimeout(spawnStar, delay);
-  }
-
-  function loop() {
-    const c = getCtx();
-    if (!c || !running) {
-      rafId = null;
-      return;
-    }
-
-    let alive = false;
-    for (let i = stars.length - 1; i >= 0; i--) {
-      const s = stars[i];
-      s.x += s.vx;
-      s.y += s.vy;
-      s.life -= s.decay;
-
-      if (
-        s.life <= 0 ||
-        s.x < -100 ||
-        s.x > window.innerWidth + 100 ||
-        s.y > window.innerHeight + 100
-      ) {
-        stars.splice(i, 1);
-        continue;
-      }
-      alive = true;
-
-      for (let t = 0; t < s.trailLen; t++) {
-        const alpha = (1 - t / s.trailLen) * s.life * 0.8;
-        if (alpha <= 0) continue;
-        const trailX = s.x - s.vx * t * 0.6;
-        const trailY = s.y - s.vy * t * 0.6;
-        const size = s.segSize * (1 - (t / s.trailLen) * 0.5);
-
-        c.save();
-        c.globalAlpha = alpha;
-        c.fillStyle = s.color;
-        c.fillRect(
-          Math.round(trailX),
-          Math.round(trailY),
-          Math.round(size),
-          Math.round(size),
-        );
-        c.restore();
-      }
-
-      c.save();
-      c.globalAlpha = s.life;
-      c.fillStyle = "#ffffff";
-      c.fillRect(Math.round(s.x), Math.round(s.y), s.segSize, s.segSize);
-      c.restore();
-    }
-
-    if (alive || stars.length > 0) {
-      rafId = requestAnimationFrame(loop);
-    } else {
-      rafId = null;
-    }
-  }
-
-  return {
-    start() {
-      if (running) return;
-      running = true;
-      scheduleNext();
-    },
-    stop() {
-      running = false;
-      if (spawnTimeout) clearTimeout(spawnTimeout);
-      spawnTimeout = null;
-      stars.length = 0;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    },
-  };
-})();
+/* ShootingStars facade — now backed by SpaceField */
+const ShootingStars = {
+  start() {
+    SpaceField.setMode("game");
+  },
+  stop() {
+    SpaceField.setMode("off");
+  },
+};
 
 /* ═══════════════════════════════════════════════════════════════
     7. ADVENTURE LEVELS
@@ -2353,6 +2339,7 @@ function restartGame() {
 
   GameAudio.stopBGM();
   GameAudio.startGameBGM();
+  ShootingStars.start();
 }
 
 function triggerGameOver() {
@@ -2812,7 +2799,6 @@ function init() {
   loadSettings();
   loadHighScore();
   updateAdventureStat();
-  initBgParticles();
   initMenuCanvas();
   showMenuCanvas();
   setupMouseDrag();
