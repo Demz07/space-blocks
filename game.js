@@ -543,6 +543,19 @@ const GameAudio = (() => {
       stopDrone();
     },
 
+    pauseBGM() {
+      if (currentBgm && currentBgm.playing()) currentBgm.pause();
+      stopDrone();
+    },
+    resumeBGM() {
+      if (muted || bgmMuted) return;
+      if (currentBgm) {
+        if (!currentBgm.playing()) currentBgm.play();
+      } else {
+        startDrone();
+      }
+    },
+
     toggleMute() {
       muted = !muted;
       updateSettingsModalButtons();
@@ -1170,6 +1183,7 @@ const ADVENTURE_LEVELS = [
 const State = {
   mode: "classic",
   running: false,
+  paused: false,
   grid: [],
   tray: [],
   usedSlots: [false, false, false],
@@ -2027,6 +2041,7 @@ function setupTouchDrag() {
 }
 
 function startDrag(slotIdx, px, py) {
+  if (State.paused) return;
   State.drag.active = true;
   State.drag.slotIdx = slotIdx;
   State.drag.x = px;
@@ -2112,6 +2127,7 @@ function endDrag(px, py) {
 }
 
 function rotateSlot(slotIdx) {
+  if (State.paused) return;
   if (State.usedSlots[slotIdx]) return;
   const shape = State.tray[slotIdx];
   if (!shape) return;
@@ -2134,12 +2150,29 @@ function formatScore(n) {
   return n.toString().padStart(6, "0");
 }
 
+function renderOdometer(el, str) {
+  if (!el) return;
+  const prev = el.dataset.value || "";
+  if (prev === str) return;
+  el.dataset.value = str;
+  el.textContent = "";
+  for (let i = 0; i < str.length; i++) {
+    const span = document.createElement("span");
+    span.className = "odigit";
+    span.textContent = str[i];
+    if (prev[i] !== str[i]) span.classList.add("roll");
+    el.appendChild(span);
+  }
+}
+
 function updateScoreDisplay() {
-  document.getElementById("score-display").textContent = formatScore(
-    State.score,
+  renderOdometer(
+    document.getElementById("score-display"),
+    formatScore(State.score),
   );
-  document.getElementById("best-display").textContent = formatScore(
-    State.highScore,
+  renderOdometer(
+    document.getElementById("best-display"),
+    formatScore(State.highScore),
   );
 }
 
@@ -2147,8 +2180,9 @@ function updateHighScore() {
   if (State.score > State.highScore) {
     State.highScore = State.score;
     localStorage.setItem("spaceblocks_hs", State.highScore);
-    document.getElementById("best-display").textContent = formatScore(
-      State.highScore,
+    renderOdometer(
+      document.getElementById("best-display"),
+      formatScore(State.highScore),
     );
     document.getElementById("menu-highscore").textContent = formatScore(
       State.highScore,
@@ -2188,7 +2222,39 @@ function updateAdventureProgress(linesCleared) {
    15. GAME FLOW
 ═══════════════════════════════════════════════════════════════ */
 
+function clearPause() {
+  State.paused = false;
+  document.getElementById("pause-overlay")?.classList.add("hidden");
+}
+
+function togglePause() {
+  if (!State.running) return;
+  State.paused = !State.paused;
+  document
+    .getElementById("pause-overlay")
+    .classList.toggle("hidden", !State.paused);
+  if (State.paused) {
+    ShootingStars.stop();
+    GameAudio.pauseBGM();
+  } else {
+    ShootingStars.start();
+    GameAudio.resumeBGM();
+  }
+}
+
+function countUpScore(el, target, duration = 600) {
+  const start = performance.now();
+  function frame(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const stepped = Math.floor(t * 16) / 16;
+    el.textContent = formatScore(Math.round(target * (t >= 1 ? 1 : stepped)));
+    if (t < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 function startGame(mode) {
+  clearPause();
   State.mode = mode;
   State.score = 0;
   State.combo = 0;
@@ -2205,8 +2271,9 @@ function startGame(mode) {
   fillTray();
   State.running = true;
 
-  document.getElementById("mode-label").textContent =
-    mode === "adventure" ? "ADVENTURE" : "CLASSIC";
+  const modeLabel = document.getElementById("mode-label");
+  modeLabel.textContent = mode === "adventure" ? "ADVENTURE" : "CLASSIC";
+  modeLabel.classList.toggle("adv", mode === "adventure");
   document
     .getElementById("level-label")
     .classList.toggle("hidden", mode !== "adventure");
@@ -2240,6 +2307,7 @@ function loadAdventureLevel() {
 }
 
 function restartGame() {
+  clearPause();
   State.score = 0;
   State.combo = 0;
   State.totalLinesCleared = 0;
@@ -2262,6 +2330,7 @@ function restartGame() {
 
 function triggerGameOver() {
   if (!State.running) return;
+  clearPause();
   State.running = false;
   ShootingStars.stop();
   GameAudio.stopBGM();
@@ -2303,11 +2372,13 @@ function triggerGameOver() {
 
     const isNewBest = State.score > 0 && State.score > State.highScore;
     updateHighScore();
-    document
-      .getElementById("go-newbest")
-      .classList.toggle("hidden", !isNewBest);
+    const goNewBest = document.getElementById("go-newbest");
+    goNewBest.classList.add("hidden");
+    if (isNewBest) {
+      setTimeout(() => goNewBest.classList.remove("hidden"), 700);
+    }
 
-    document.getElementById("go-score").textContent = formatScore(State.score);
+    countUpScore(document.getElementById("go-score"), State.score, 600);
     document.getElementById("go-best").textContent = formatScore(
       State.highScore,
     );
@@ -2335,12 +2406,18 @@ function triggerGameOver() {
 
 function triggerLevelComplete() {
   if (!State.running) return;
+  clearPause();
   State.running = false;
   GameAudio.stopBGM();
   GameAudio.levelUp();
 
   const lvl = ADVENTURE_LEVELS[State.advLevel];
   const [s2, s3] = lvl.bonusStars;
+  document.getElementById("lu-stage-title").textContent = lvl.title;
+  const nextLvl = ADVENTURE_LEVELS[State.advLevel + 1];
+  document.getElementById("lu-next-obj").textContent = nextLvl
+    ? `NEXT: ${nextLvl.title} — ${nextLvl.objective}`
+    : "ALL STAGES CLEAR!";
   document.getElementById("lu-score").textContent = formatScore(State.score);
   document.getElementById("lu-star-1").classList.add("active");
   document
@@ -2353,6 +2430,7 @@ function triggerLevelComplete() {
 }
 
 function nextLevel() {
+  clearPause();
   State.advLevel = Math.min(State.advLevel + 1, ADVENTURE_LEVELS.length - 1);
   State.advProgress = 0;
   State.running = true;
@@ -2367,6 +2445,7 @@ function nextLevel() {
 }
 
 function showMenu() {
+  clearPause();
   State.running = false;
   ShootingStars.stop();
   GameAudio.stopBGM();
@@ -2394,7 +2473,13 @@ function updateSlotClasses() {
     el.classList.toggle("used", State.usedSlots[i]);
     if (State.usedSlots[i]) {
       const sc = document.getElementById(`slot-canvas-${i}`);
-      sc?.getContext("2d").clearRect(0, 0, sc.width, sc.height);
+      // Let the shatter animation play before clearing the canvas; the
+      // guard keeps a fast tray refill from wiping its freshly drawn shape.
+      setTimeout(() => {
+        if (State.usedSlots[i]) {
+          sc?.getContext("2d").clearRect(0, 0, sc.width, sc.height);
+        }
+      }, 230);
     }
   }
 }
@@ -2488,7 +2573,13 @@ function init() {
   // Settings modal keyboard support: Esc closes, Tab is trapped inside
   document.addEventListener("keydown", (e) => {
     const modal = document.getElementById("settings-modal");
-    if (!modal || modal.classList.contains("hidden")) return;
+    if (!modal || modal.classList.contains("hidden")) {
+      if (e.key === "Escape" && State.running) {
+        e.preventDefault();
+        togglePause();
+      }
+      return;
+    }
     if (e.key === "Escape") {
       e.preventDefault();
       closeSettingsModal();
