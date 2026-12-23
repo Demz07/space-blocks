@@ -168,16 +168,8 @@ body {
   );
 }
 
-/* ── tsParticles background ────────────────────────────────── */
-#tsparticles {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* ── Shooting Stars Canvas ────────────────────────────────── */
-#shootingStarsCanvas {
+/* ── Space Field (unified background canvas) ───────────────── */
+#space-field {
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -1789,6 +1781,17 @@ body.crt-off #crt-vignette {
   color: var(--px-dim);
   letter-spacing: 0.08em;
   text-align: center;
+}
+
+/* ── Reduced motion: snap everything to its end state ──────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ── Pixel-wipe screen transition ──────────────────────────── */
