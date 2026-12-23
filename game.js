@@ -2551,19 +2551,259 @@ function wireButtonSounds() {
    17. INIT
  ═══════════════════════════════════════════════════════════════ */
 
+/* ═══════════════════════════════════════════════════════════════
+   INTRO ANIMATION — CRT boot → star burst → pixel-dissolve logo →
+   typewriter tagline. Tap/keypress to skip. Honors reduced motion.
+═══════════════════════════════════════════════════════════════ */
+
+const Intro = (() => {
+  const TAGLINE = "> DRIFT. PLACE. CLEAR. <";
+  const DURATION = 2700;
+  const STARS_START = 300;
+  const DISSOLVE_START = 700;
+  const DISSOLVE_DUR = 900;
+  const TYPE_START = 1400;
+  const TYPE_DUR = 850;
+
+  let rafId = null;
+  let startT = 0;
+  let dissolveT0 = null;
+  let done = false;
+  let lastTyped = -1;
+  let cells = null;
+  let stars = [];
+  let logoImg = null;
+  let logoCv = null;
+  let logoCtx = null;
+  let starsCv = null;
+  let starsCtx = null;
+  let lastFrameT = 0;
+
+  function prefersReduced() {
+    return (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function buildCells(w, h) {
+    const cell = Math.max(8, Math.round(Math.min(w, h) / 22));
+    const cols = Math.max(1, Math.ceil(w / cell));
+    const rows = Math.max(1, Math.ceil(h / cell));
+    const total = cols * rows;
+    const order = Array.from({ length: total }, (_, i) => i);
+    for (let i = total - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return { cell, cols, rows, total, order, w, h };
+  }
+
+  function setupLogo() {
+    if (cells && logoCtx) return true;
+    logoImg = document.getElementById("splash-logo");
+    logoCv = document.getElementById("intro-logo-canvas");
+    if (!logoImg || !logoCv) return false;
+    const rect = logoImg.getBoundingClientRect();
+    if (rect.width < 4 || rect.height < 4) return false;
+    logoCv.width = Math.round(rect.width);
+    logoCv.height = Math.round(rect.height);
+    logoCtx = logoCv.getContext("2d");
+    logoCtx.imageSmoothingEnabled = false;
+    cells = buildCells(logoCv.width, logoCv.height);
+    logoCv.style.visibility = "visible";
+    logoImg.style.visibility = "hidden";
+    return true;
+  }
+
+  function setupStars() {
+    starsCv = document.getElementById("intro-stars-canvas");
+    if (!starsCv) return;
+    starsCv.width = window.innerWidth;
+    starsCv.height = window.innerHeight;
+    starsCtx = starsCv.getContext("2d");
+    const colors = ["#ffffff", "#aaffff", "#ffdd00", "#8844ff"];
+    stars = Array.from({ length: 26 }, () => {
+      const speed = 6 + Math.random() * 10;
+      const angle = Math.PI * (0.15 + Math.random() * 0.25);
+      return {
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight * 0.6,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        delay: STARS_START + Math.random() * 900,
+        life: 1,
+        decay: 0.008 + Math.random() * 0.012,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      };
+    });
+  }
+
+  function drawStars(dt) {
+    if (!starsCtx) return;
+    starsCtx.clearRect(0, 0, starsCv.width, starsCv.height);
+    starsCtx.lineCap = "square";
+    for (const s of stars) {
+      if (performance.now() - startT < s.delay) continue;
+      s.x += s.vx * (dt / 16.7);
+      s.y += s.vy * (dt / 16.7);
+      s.life -= s.decay * (dt / 16.7);
+      if (s.life <= 0) continue;
+      starsCtx.globalAlpha = Math.max(0, s.life);
+      starsCtx.strokeStyle = s.color;
+      starsCtx.lineWidth = 2;
+      starsCtx.beginPath();
+      starsCtx.moveTo(s.x, s.y);
+      starsCtx.lineTo(s.x - s.vx * 4, s.y - s.vy * 4);
+      starsCtx.stroke();
+    }
+    starsCtx.globalAlpha = 1;
+  }
+
+  function drawDissolve(elapsed) {
+    if (!logoCtx || !cells || !logoImg || !logoImg.complete) return;
+    if (dissolveT0 === null) {
+      if (elapsed < DISSOLVE_START) return;
+      dissolveT0 = elapsed;
+    }
+    const prog = Math.min(1, (elapsed - dissolveT0) / DISSOLVE_DUR);
+    const revealed = Math.floor(prog * cells.total);
+    const { cell, cols, order, w, h } = cells;
+    const sx = logoImg.naturalWidth / w;
+    const sy = logoImg.naturalHeight / h;
+    logoCtx.clearRect(0, 0, w, h);
+    for (let k = 0; k < revealed; k++) {
+      const idx = order[k];
+      const cx = (idx % cols) * cell;
+      const cy = Math.floor(idx / cols) * cell;
+      logoCtx.drawImage(
+        logoImg,
+        cx * sx,
+        cy * sy,
+        cell * sx,
+        cell * sy,
+        cx,
+        cy,
+        cell,
+        cell,
+      );
+      const revealAt = dissolveT0 + (k / cells.total) * DISSOLVE_DUR;
+      if (elapsed - revealAt < 70) {
+        logoCtx.fillStyle = "rgba(255,255,255,0.85)";
+        logoCtx.fillRect(cx, cy, cell, cell);
+      }
+    }
+  }
+
+  function typeTagline(elapsed) {
+    const tag = document.getElementById("splash-tagline");
+    if (!tag) return;
+    const n = Math.max(
+      0,
+      Math.min(
+        TAGLINE.length,
+        Math.floor(((elapsed - TYPE_START) / TYPE_DUR) * TAGLINE.length),
+      ),
+    );
+    if (n === lastTyped) return;
+    lastTyped = n;
+    if (n >= TAGLINE.length) {
+      tag.textContent = TAGLINE;
+      tag.classList.remove("typing");
+    } else {
+      tag.classList.add("typing");
+      tag.textContent = TAGLINE.slice(0, n) + "_";
+    }
+  }
+
+  function finish() {
+    if (done) return;
+    done = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+
+    const tag = document.getElementById("splash-tagline");
+    if (tag) {
+      tag.textContent = TAGLINE;
+      tag.classList.remove("typing");
+    }
+    if (logoImg) logoImg.style.visibility = "visible";
+    if (logoCv) logoCv.style.visibility = "hidden";
+
+    const splash = document.getElementById("splash-screen");
+    splash.classList.add("splash-hidden");
+    // Start the menu entrance choreography as the splash lifts
+    document.getElementById("screen-menu")?.classList.add("entered");
+    window.removeEventListener("pointerdown", finish, true);
+    window.removeEventListener("keydown", finish, true);
+    setTimeout(() => {
+      splash.style.display = "none";
+      if (starsCtx) starsCtx.clearRect(0, 0, starsCv.width, starsCv.height);
+    }, 550);
+  }
+
+  function frame(now) {
+    if (done) return;
+    const elapsed = now - startT;
+    const dt = Math.min(50, Math.max(0, elapsed - lastFrameT));
+    lastFrameT = elapsed;
+
+    if (elapsed >= STARS_START) drawStars(dt);
+    drawDissolve(elapsed);
+    typeTagline(elapsed);
+
+    if (elapsed >= DURATION) {
+      finish();
+      return;
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  return {
+    start() {
+      const splash = document.getElementById("splash-screen");
+      if (!splash) return;
+
+      if (prefersReduced()) {
+        // Static path: everything visible, brief hold, then fade out
+        setTimeout(finish, 900);
+        return;
+      }
+
+      const tag = document.getElementById("splash-tagline");
+      if (tag) {
+        tag.textContent = "";
+        tag.classList.add("typing");
+      }
+
+      const logoReady = setupLogo();
+      setupStars();
+
+      startT = performance.now();
+      lastFrameT = 0;
+      rafId = requestAnimationFrame(frame);
+
+      window.addEventListener("pointerdown", finish, true);
+      window.addEventListener("keydown", finish, true);
+
+      // Logo may not be laid out yet — retry on following frames
+      if (!logoReady) {
+        const retry = () => {
+          if (done) return;
+          if (!setupLogo()) requestAnimationFrame(retry);
+        };
+        requestAnimationFrame(retry);
+      }
+    },
+    finish,
+  };
+})();
+
 function showSplash() {
   const splash = document.getElementById("splash-screen");
   splash.classList.remove("splash-hidden");
   showMenuCanvas();
-
-  setTimeout(() => {
-    splash.classList.add("splash-hidden");
-    // Start the menu entrance choreography as the splash lifts
-    document.getElementById("screen-menu")?.classList.add("entered");
-    setTimeout(() => {
-      splash.style.display = "none";
-    }, 500);
-  }, 2500);
+  Intro.start();
 }
 
 function init() {

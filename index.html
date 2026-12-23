@@ -35,12 +35,25 @@
   </head>
   <body>
     <!-- SPLASH SCREEN -->
-    <div id="splash-screen" class="splash-active">
+    <div id="splash-screen" class="splash-active splash-boot">
       <div class="splash-content">
-        <img src="SpaceBlocks_Logo.png" alt="Space Blocks" class="splash-logo" />
-        <div class="splash-tagline">&gt; DRIFT. PLACE. CLEAR. &lt;</div>
+        <div class="splash-logo-wrap">
+          <img
+            src="SpaceBlocks_Logo.png"
+            alt="Space Blocks"
+            class="splash-logo"
+            id="splash-logo"
+          />
+          <canvas id="intro-logo-canvas" class="intro-logo-canvas"></canvas>
+        </div>
+        <div class="splash-tagline" id="splash-tagline">
+          &gt; DRIFT. PLACE. CLEAR. &lt;
+        </div>
       </div>
-      <div class="splash-particles" id="splash-particles"></div>
+      <div class="splash-particles" id="splash-particles">
+        <canvas id="intro-stars-canvas"></canvas>
+      </div>
+      <div id="intro-crt-line"></div>
     </div>
 
     <div id="scanlines"></div>
