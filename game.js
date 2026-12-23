@@ -2545,20 +2545,30 @@ function wireButtonSounds() {
 
 const Intro = (() => {
   const TAGLINE = "> DRIFT. PLACE. CLEAR. <";
-  const DURATION = 2700;
-  const STARS_START = 300;
-  const DISSOLVE_START = 700;
-  const DISSOLVE_DUR = 900;
-  const TYPE_START = 1400;
-  const TYPE_DUR = 850;
+  const DURATION = 10000;
+  const STARS_START = 800;
+  const STARS_STAGGER = 1600;
+  const DISSOLVE_START = 2200;
+  const DISSOLVE_DUR = 3000;
+  const REVEAL_SPAN = 2100;
+  const DIM_LAG = 500;
+  const SHINE_START = DISSOLVE_START + DISSOLVE_DUR;
+  const SHINE_DUR = 450;
+  const TYPE_START = 5500;
+  const TYPE_DUR = 1800;
+  const METEORS_AT = [1600, 4200, 8200];
+  const PROGRESS_BLOCKS = 20;
 
   let rafId = null;
   let startT = 0;
   let dissolveT0 = null;
   let done = false;
   let lastTyped = -1;
+  let lastOn = -1;
   let cells = null;
   let stars = [];
+  let introMeteors = [];
+  let meteorIdx = 0;
   let logoImg = null;
   let logoCv = null;
   let logoCtx = null;
@@ -2609,40 +2619,116 @@ const Intro = (() => {
     starsCv.width = window.innerWidth;
     starsCv.height = window.innerHeight;
     starsCtx = starsCv.getContext("2d");
-    const colors = ["#ffffff", "#aaffff", "#ffdd00", "#8844ff"];
-    stars = Array.from({ length: 26 }, () => {
-      const speed = 6 + Math.random() * 10;
-      const angle = Math.PI * (0.15 + Math.random() * 0.25);
+    const N = 70;
+    stars = Array.from({ length: N }, (_, i) => {
+      const fx = Math.random() * window.innerWidth;
+      const fy = Math.random() * window.innerHeight;
       return {
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight * 0.6,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        delay: STARS_START + Math.random() * 900,
-        life: 1,
-        decay: 0.008 + Math.random() * 0.012,
-        color: colors[Math.floor(Math.random() * colors.length)],
+        fx,
+        fy,
+        x: fx,
+        y: fy,
+        born: STARS_START + (i / N) * STARS_STAGGER + Math.random() * 250,
+        warpDur: 1000 + Math.random() * 600,
+        moving: false,
+        vx: 0.03 + Math.random() * 0.09,
+        size: Math.random() < 0.2 ? 2 : 1,
+        phase: Math.random() * Math.PI * 2,
+        tint: Math.random(),
       };
+    });
+    introMeteors = [];
+    meteorIdx = 0;
+  }
+
+  function spawnMeteor() {
+    const fromLeft = Math.random() < 0.5;
+    const sp = 7 + Math.random() * 6;
+    introMeteors.push({
+      x: fromLeft ? -40 : starsCv.width + 40,
+      y: Math.random() * starsCv.height * 0.5,
+      vx: fromLeft ? sp : -sp,
+      vy: 1.8 + Math.random() * 2.4,
+      life: 1,
+      decay: 0.012 + Math.random() * 0.01,
+      trail: 70 + Math.random() * 60,
+      color: Math.random() < 0.35 ? "#00f8ff" : "#ffffff",
     });
   }
 
-  function drawStars(dt) {
+  function starColor(s) {
+    return s.tint < 0.72 ? "#ffffff" : s.tint < 0.88 ? "#88bbff" : "#ffdd00";
+  }
+
+  function drawStars(elapsed, dt) {
     if (!starsCtx) return;
-    starsCtx.clearRect(0, 0, starsCv.width, starsCv.height);
-    starsCtx.lineCap = "square";
+    const cx = starsCv.width / 2;
+    const cy = starsCv.height / 2;
     for (const s of stars) {
-      if (performance.now() - startT < s.delay) continue;
-      s.x += s.vx * (dt / 16.7);
-      s.y += s.vy * (dt / 16.7);
-      s.life -= s.decay * (dt / 16.7);
-      if (s.life <= 0) continue;
-      starsCtx.globalAlpha = Math.max(0, s.life);
-      starsCtx.strokeStyle = s.color;
+      const age = elapsed - s.born;
+      if (age < 0) continue;
+      if (age < s.warpDur) {
+        // Hyperspace warp-in: streak from center, decelerate into place
+        const p = age / s.warpDur;
+        const e = 1 - Math.pow(1 - p, 3);
+        const e2 = Math.max(0, e - 0.35);
+        const x = cx + (s.fx - cx) * e;
+        const y = cy + (s.fy - cy) * e;
+        const x2 = cx + (s.fx - cx) * e2;
+        const y2 = cy + (s.fy - cy) * e2;
+        starsCtx.globalAlpha = Math.min(1, p * 2.5) * 0.9;
+        starsCtx.strokeStyle = starColor(s);
+        starsCtx.lineWidth = s.size;
+        starsCtx.beginPath();
+        starsCtx.moveTo(x2, y2);
+        starsCtx.lineTo(x, y);
+        starsCtx.stroke();
+      } else {
+        if (!s.moving) {
+          s.x = s.fx;
+          s.y = s.fy;
+          s.moving = true;
+        }
+        s.x -= s.vx * (dt / 16.7);
+        if (s.x < -2) s.x = starsCv.width + 1;
+        const tw = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(elapsed / 600 + s.phase));
+        starsCtx.globalAlpha = tw;
+        starsCtx.fillStyle = starColor(s);
+        starsCtx.fillRect(Math.round(s.x), Math.round(s.y), s.size, s.size);
+      }
+    }
+    starsCtx.globalAlpha = 1;
+  }
+
+  function drawIntroMeteors(elapsed, dt) {
+    while (meteorIdx < METEORS_AT.length && elapsed >= METEORS_AT[meteorIdx]) {
+      spawnMeteor();
+      meteorIdx++;
+    }
+    if (!starsCtx) return;
+    for (let i = introMeteors.length - 1; i >= 0; i--) {
+      const m = introMeteors[i];
+      m.x += m.vx * (dt / 16.7);
+      m.y += m.vy * (dt / 16.7);
+      m.life -= m.decay * (dt / 16.7);
+      if (m.life <= 0 || m.x < -160 || m.x > starsCv.width + 160) {
+        introMeteors.splice(i, 1);
+        continue;
+      }
+      const len = Math.hypot(m.vx, m.vy) || 1;
+      starsCtx.globalAlpha = Math.max(0, m.life) * 0.85;
+      starsCtx.strokeStyle = m.color;
       starsCtx.lineWidth = 2;
       starsCtx.beginPath();
-      starsCtx.moveTo(s.x, s.y);
-      starsCtx.lineTo(s.x - s.vx * 4, s.y - s.vy * 4);
+      starsCtx.moveTo(Math.round(m.x), Math.round(m.y));
+      starsCtx.lineTo(
+        Math.round(m.x - (m.vx / len) * m.trail),
+        Math.round(m.y - (m.vy / len) * m.trail),
+      );
       starsCtx.stroke();
+      starsCtx.globalAlpha = Math.max(0, m.life);
+      starsCtx.fillStyle = m.color;
+      starsCtx.fillRect(Math.round(m.x) - 1, Math.round(m.y) - 1, 3, 3);
     }
     starsCtx.globalAlpha = 1;
   }
@@ -2653,16 +2739,21 @@ const Intro = (() => {
       if (elapsed < DISSOLVE_START) return;
       dissolveT0 = elapsed;
     }
-    const prog = Math.min(1, (elapsed - dissolveT0) / DISSOLVE_DUR);
-    const revealed = Math.floor(prog * cells.total);
-    const { cell, cols, order, w, h } = cells;
+    const { cell, cols, order, total, w, h } = cells;
     const sx = logoImg.naturalWidth / w;
     const sy = logoImg.naturalHeight / h;
+    const since = elapsed - dissolveT0;
     logoCtx.clearRect(0, 0, w, h);
-    for (let k = 0; k < revealed; k++) {
+
+    // Two-stage materialize: dim apparition, then flash to full brightness
+    for (let k = 0; k < total; k++) {
       const idx = order[k];
       const cx = (idx % cols) * cell;
       const cy = Math.floor(idx / cols) * cell;
+      const revealAt = (k / total) * REVEAL_SPAN;
+      if (since < revealAt) continue;
+      const fullAt = revealAt + DIM_LAG;
+      logoCtx.globalAlpha = since < fullAt ? 0.35 : 1;
       logoCtx.drawImage(
         logoImg,
         cx * sx,
@@ -2674,11 +2765,38 @@ const Intro = (() => {
         cell,
         cell,
       );
-      const revealAt = dissolveT0 + (k / cells.total) * DISSOLVE_DUR;
-      if (elapsed - revealAt < 70) {
+      logoCtx.globalAlpha = 1;
+      if (since >= fullAt && since - fullAt < 70) {
         logoCtx.fillStyle = "rgba(255,255,255,0.85)";
         logoCtx.fillRect(cx, cy, cell, cell);
       }
+    }
+
+    // Cyan scan beam sweeping down ahead of the reveal
+    const prog = Math.min(1, since / REVEAL_SPAN);
+    if (prog > 0 && prog < 1) {
+      const beamY = prog * h;
+      const grad = logoCtx.createLinearGradient(0, beamY - 26, 0, beamY + 4);
+      grad.addColorStop(0, "rgba(0,248,255,0)");
+      grad.addColorStop(1, "rgba(0,248,255,0.45)");
+      logoCtx.fillStyle = grad;
+      logoCtx.fillRect(0, beamY - 26, w, 30);
+      logoCtx.fillStyle = "rgba(255,255,255,0.9)";
+      logoCtx.fillRect(0, beamY - 2, w, 2);
+    }
+
+    // Shine sweep once the logo is fully materialized
+    const shineT = elapsed - SHINE_START;
+    if (shineT >= 0 && shineT <= SHINE_DUR) {
+      const p = shineT / SHINE_DUR;
+      const bandW = 90;
+      const x = -bandW + p * (w + bandW * 2);
+      const g = logoCtx.createLinearGradient(x, 0, x + bandW, 0);
+      g.addColorStop(0, "rgba(255,255,255,0)");
+      g.addColorStop(0.5, "rgba(255,255,255,0.75)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      logoCtx.fillStyle = g;
+      logoCtx.fillRect(x, 0, bandW, h);
     }
   }
 
@@ -2700,6 +2818,20 @@ const Intro = (() => {
     } else {
       tag.classList.add("typing");
       tag.textContent = TAGLINE.slice(0, n) + "_";
+    }
+  }
+
+  function updateProgress(elapsed) {
+    const bar = document.getElementById("intro-progress");
+    if (!bar) return;
+    const on = Math.min(
+      PROGRESS_BLOCKS,
+      Math.floor((elapsed / DURATION) * PROGRESS_BLOCKS),
+    );
+    if (on === lastOn) return;
+    lastOn = on;
+    for (let i = 0; i < bar.children.length; i++) {
+      bar.children[i].classList.toggle("on", i < on);
     }
   }
 
@@ -2735,9 +2867,11 @@ const Intro = (() => {
     const dt = Math.min(50, Math.max(0, elapsed - lastFrameT));
     lastFrameT = elapsed;
 
-    if (elapsed >= STARS_START) drawStars(dt);
+    drawStars(elapsed, dt);
+    drawIntroMeteors(elapsed, dt);
     drawDissolve(elapsed);
     typeTagline(elapsed);
+    updateProgress(elapsed);
 
     if (elapsed >= DURATION) {
       finish();
@@ -2756,6 +2890,11 @@ const Intro = (() => {
         setTimeout(finish, 900);
         return;
       }
+
+      done = false;
+      dissolveT0 = null;
+      lastTyped = -1;
+      lastOn = -1;
 
       const tag = document.getElementById("splash-tagline");
       if (tag) {
